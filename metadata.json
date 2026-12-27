@@ -1,0 +1,6 @@
+{
+  "name": "HYPE — Hybrid Performance, Earned",
+  "description": "Design your custom HYPE athlete card, verify workouts and finisher medals with AI photo verification, unlock collectible performance badges, and track fitness goals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

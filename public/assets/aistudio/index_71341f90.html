@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d10">
+  <title>HYPE — Hybrid Performance, Earned</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #0c1012;
+      --surface: #151a1c;
+      --surface-raised: #1c2324;
+      --line: #303b3a;
+      --muted: #bac8c6;
+      --paper: #f2f3ed;
+      --accent: #ff7047;
+      --accent-action: #c84627;
+      --green: #65d3aa;
+      --blue: #83c9e8;
+      --radius-control: 7px;
+      --radius-surface: 10px;
+      --radius-large: 14px;
+      --display: "Barlow Condensed", Impact, sans-serif;
+      --body: "Space Grotesk", sans-serif;
+      --mono: "JetBrains Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: #0c1012;
+      color: var(--paper);
+      font-family: var(--body);
+      font-size: 13px;
+      background-image: radial-gradient(ellipse at 8% 0%, rgba(92,132,115,.14), transparent 38%), radial-gradient(ellipse at 94% 28%, rgba(255,112,71,.055), transparent 32%), repeating-linear-gradient(117deg, transparent 0 74px, rgba(255,255,255,.009) 75px 76px, transparent 77px 150px);
+    }
+    button { color: inherit; font: inherit; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .topline { height: 3px; position: relative; overflow: hidden; isolation: isolate; background: #252b34; }
+    .topline::before { content: ""; position: absolute; inset: 0 auto 0 0; width: clamp(90px, 14vw, 190px); background: linear-gradient(90deg, transparent, var(--accent) 76%, #fff1eb); filter: drop-shadow(0 0 5px var(--accent)); animation: timing-sweep 2.8s linear infinite; }
+    @keyframes timing-sweep { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+    .site-header {
+      height: 68px;
+      padding: 0 max(28px, calc((100vw - 1360px) / 2));
+      display: flex;
+      align-items: center;
+      gap: 48px;
+      border-bottom: 1px solid rgba(135,164,154,.16);
+      background: rgba(12,16,18,.86);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      backdrop-filter: blur(16px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--paper); min-width: 160px; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; background: var(--accent); color: var(--ink); font: 900 18px var(--display); transform: skew(-8deg); border-radius: 3px; }
+    .brand-word { font: 900 25px/.8 var(--display); letter-spacing: .3px; }
+    .brand-word span { color: var(--accent); }
+    .brand-caption { display: block; color: #78818d; font: 600 8px var(--mono); letter-spacing: 1.15px; margin-top: 5px; }
+    .main-nav { align-self: stretch; display: flex; gap: 29px; }
+    .main-nav[hidden] { display: none !important; }
+    .nav-link { position: relative; border: 0; background: none; padding: 2px 0 0; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .nav-link:hover, .nav-link.active { color: var(--paper); }
+    .nav-link.active::after { content: ""; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--accent); }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 19px; }
+    .season-tag { color: #79828e; font: 500 9px var(--mono); letter-spacing: .3px; }
+    .avatar { width: 32px; height: 32px; padding: 0; border: 1px solid #71817e; border-radius: 50%; display: grid; place-items: center; overflow: hidden; position: relative; color: var(--accent); font: 700 11px var(--mono); background: #222b29; flex: 0 0 auto; }
+    .avatar-initials, .avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .avatar-initials { display: grid; place-items: center; }
+    .avatar-photo { object-fit: cover; border-radius: inherit; }
+    .avatar-photo[hidden], .athlete-photo[hidden] { display: none !important; }
+    .page { width: min(1280px, calc(100% - 56px)); margin: 0 auto; padding: 38px 0 60px; }
+    .eyebrow { color: var(--accent); font: 600 9px var(--mono); letter-spacing: 1.6px; text-transform: uppercase; }
+    .intro-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    h1 { margin: 5px 0 0; font: 800 43px/.96 var(--display); letter-spacing: .2px; text-transform: uppercase; }
+    h1 .slash { color: var(--accent); }
+    .intro-copy { color: var(--muted); margin: 9px 0 0; font-size: 13px; }
+    .intro-actions { display: flex; gap: 9px; padding-bottom: 2px; }
+    .athlete-next { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(190px,.75fr) auto; align-items: center; gap: 25px; min-height: 184px; margin: 0 0 22px; padding: 26px 30px; border: 1px solid rgba(143,177,163,.25); border-left: 4px solid var(--accent); border-radius: var(--radius-large); background: radial-gradient(ellipse at 76% 10%, rgba(101,211,170,.12), transparent 34%), radial-gradient(ellipse at 88% 110%, rgba(255,112,71,.13), transparent 38%), linear-gradient(120deg, #202a28, #151b1c 76%); box-shadow: 0 20px 50px rgba(0,0,0,.24); position: relative; isolation: isolate; overflow: hidden; }
+    .athlete-next::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 auto; width: 23%; opacity: .48; background: repeating-linear-gradient(132deg, transparent 0 15px, rgba(255,255,255,.06) 16px 17px, transparent 18px 34px); mask-image: linear-gradient(90deg, transparent, #000 65%); pointer-events: none; }
+    .athlete-next::after { content: "NEXT"; position: absolute; z-index: -1; right: 150px; top: -28px; color: rgba(240,243,237,.055); font: 900 108px/.9 var(--display); pointer-events: none; }
+    .athlete-next > * { position: relative; z-index: 1; }
+    .next-copy h2 { margin: 7px 0 6px; font: 800 34px/.92 var(--display); text-transform: uppercase; }
+    .next-copy p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; max-width: 500px; }
+    .next-progress { min-width: 0; }
+    .next-progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--muted); font: 500 9px var(--mono); }
+    .next-progress-meta strong { color: var(--paper); font-weight: 600; }
+    .progress-track { height: 7px; border-radius: 999px; background: rgba(186,200,198,.19); overflow: hidden; }
+    .progress-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), #ffbd76); box-shadow: 0 0 12px rgba(255,112,71,.38); transition: width .5s ease; }
+    .empty-race-state { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 17px 18px; border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: var(--radius-control); background: linear-gradient(110deg, #171e1f, #14191b); }
+    .empty-race-index { color: var(--accent); font: 800 28px/.9 var(--display); }
+    .empty-race-title { font: 700 15px var(--body); }
+    .empty-race-copy { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .sample-tag { color: #ffc184; border: 1px solid #5b4933; padding: 4px 6px; font: 600 7px var(--mono); letter-spacing: .55px; white-space: nowrap; }
+    .shared-profile[hidden] { display: none !important; }
+    .shared-profile { max-width: 1120px; padding-top: 30px; }
+    .shared-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; color: var(--paper); text-decoration: none; }
+    .shared-brand-name { font: 900 25px/.8 var(--display); }
+    .shared-brand-name span { color: var(--accent); }
+    .shared-hero { min-height: 292px; padding: clamp(22px, 4vw, 44px); border: 1px solid rgba(147,180,167,.24); border-radius: var(--radius-large); background: radial-gradient(ellipse at 82% 20%, rgba(101,211,170,.16), transparent 30%), radial-gradient(ellipse at 100% 100%, rgba(255,112,71,.16), transparent 35%), linear-gradient(125deg, #202a28, #151b1c 78%); box-shadow: 0 22px 56px rgba(0,0,0,.28); position: relative; overflow: hidden; }
+    .shared-hero::after { content: "RACE / PROOF"; position: absolute; right: -9px; top: -25px; color: rgba(242,243,237,.045); font: 900 86px/.9 var(--display); white-space: nowrap; pointer-events: none; }
+    .shared-person { display: flex; align-items: center; gap: 19px; position: relative; z-index: 1; }
+    .shared-person .athlete-avatar { width: 84px; height: 84px; font-size: 21px; border-color: rgba(242,243,237,.5); box-shadow: 0 8px 26px rgba(0,0,0,.28); }
+    .shared-person h1 { margin: 7px 0 0; font-size: 58px; line-height: .9; }
+    .shared-meta { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+    .shared-badge { margin-left: auto; padding: 8px 10px; border: 1px solid rgba(101,211,170,.34); border-radius: 5px; background: rgba(101,211,170,.08); color: #9ce8ca; font: 600 9px/1.45 var(--mono); text-align: center; }
+    .shared-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(186,200,198,.2); position: relative; z-index: 1; }
+    .shared-stat { min-width: 0; padding: 0 16px; border-left: 1px solid rgba(186,200,198,.14); }
+    .shared-stat:first-child { padding-left: 0; border-left: 0; }
+    .shared-stat-label { color: var(--muted); font: 500 9px var(--mono); text-transform: uppercase; }
+    .shared-stat-value { margin-top: 7px; color: var(--paper); font: 800 31px/.9 var(--display); }
+    .shared-stat-detail { min-height: 12px; margin-top: 5px; color: var(--muted); font-size: 9px; }
+    .shared-section { margin-top: 34px; }
+    .shared-patches { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+    .shared-patch-card { min-width: 0; min-height: 170px; padding: 10px 12px 12px; border: 1px solid rgba(147,180,167,.18); border-radius: 8px; background: linear-gradient(145deg, #1a2021, #131819); position: relative; overflow: hidden; }
+    .shared-patch-card.earned { border-color: rgba(101,211,170,.42); background: linear-gradient(145deg, rgba(101,211,170,.1), #151a1b 65%); }
+    .shared-patch-card.locked .patch-art { filter: saturate(.35) brightness(.78); }
+    .shared-patch-card .patch-art { height: 94px; }
+    .shared-patch-card .sticker-sub75 { transform: rotate(-7deg) scale(.82); }
+    .shared-patch-card .sticker-station { transform: rotate(7deg) scale(.84); }
+    .shared-patch-card .sticker-duo { transform: rotate(-5deg) scale(.84); }
+    .shared-patch-card .sticker-city { transform: scale(.84); }
+    .shared-patch-card .sticker-streak { transform: rotate(8deg) scale(.82); }
+    .shared-patch-state { position: absolute; top: 9px; right: 9px; color: var(--muted); font: 600 7px var(--mono); letter-spacing: .45px; }
+    .shared-patch-card.earned .shared-patch-state { color: #9ce8ca; }
+    .shared-patch-copy { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; margin-top: 3px; }
+    .shared-patch-copy h3 { margin: 0; font: 700 15px/.95 var(--display); text-transform: uppercase; }
+    .shared-patch-criterion { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .shared-race-list { border-top: 1px solid var(--line); }
+    .shared-empty { margin-top: 12px; padding: 16px 18px; border-left: 2px solid var(--accent); background: linear-gradient(100deg, #171d1e, transparent); color: var(--muted); font-size: 11px; }
+    .shared-cta { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 38px; padding: 20px 22px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .shared-cta h2 { margin: 0; font: 800 25px/.95 var(--display); text-transform: uppercase; }
+    .shared-cta p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+    .shared-note { margin-top: 14px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .shared-error { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-surface); color: var(--muted); background: var(--surface); }
+    .button { border: 1px solid #3a4745; border-radius: var(--radius-control); background: #1a2021; color: var(--paper); padding: 10px 14px; cursor: pointer; font-size: 11px; font-weight: 600; transition: .16s ease; }
+    .button:hover { border-color: #829990; background: #232c2c; }
+    .button.primary { background: var(--accent-action); color: #fff; border-color: var(--accent-action); font-size: 12px; font-weight: 800; box-shadow: 0 5px 16px rgba(255,112,71,.2); }
+    .button.primary:hover { background: #b63d21; border-color: #b63d21; box-shadow: 0 7px 20px rgba(255,112,71,.22); }
+    .button .plus { font-size: 16px; vertical-align: -1px; margin-right: 5px; }
+    .profile-strip { display: grid; grid-template-columns: minmax(270px, 1.45fr) repeat(3, minmax(120px, .7fr)) minmax(190px, 1fr); align-items: stretch; border: 1px solid var(--line); border-radius: var(--radius-surface); background: linear-gradient(112deg, #1a2021, #13191a 75%); margin-bottom: 27px; position: relative; overflow: hidden; box-shadow: 0 16px 42px rgba(0,0,0,.18); }
+    .profile-strip::after { content: ""; position: absolute; right: 31%; top: -50%; width: 1px; height: 200%; transform: rotate(27deg); background: rgba(135,184,158,.13); pointer-events: none; }
+    .athlete { padding: 17px 20px; display: flex; align-items: center; gap: 13px; }
+    .athlete-avatar { width: 48px; height: 48px; border: 1px solid #71817e; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #56635f, #252f2d 58%, #151a1b 59%); display: grid; place-items: center; overflow: hidden; position: relative; color: #f3f5ec; font: 700 13px var(--mono); flex: 0 0 auto; }
+    .athlete-avatar .avatar-initials { position: absolute; inset: 0; display: grid; place-items: center; }
+    .athlete-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .athlete-name { font: 700 17px var(--body); }
+    .athlete-meta { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .verify { display: inline-flex; align-items: center; gap: 5px; color: #45d6a1; font: 600 8px var(--mono); letter-spacing: .45px; margin-top: 6px; }
+    .verify-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px rgba(16,185,129,.5); }
+    .metric { padding: 16px 17px; border-left: 1px solid rgba(135,164,154,.14); display: flex; flex-direction: column; justify-content: center; }
+    .metric-label { color: var(--muted); font: 500 9px var(--mono); letter-spacing: .7px; text-transform: uppercase; }
+    .metric-value { font: 700 25px/.95 var(--display); margin-top: 7px; }
+    .metric-value.accent { color: var(--accent); }
+    .metric-detail { color: var(--muted); font: 10px var(--mono); margin-top: 5px; }
+    .personal-best { border-left: 1px solid #252b34; padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; }
+    .pb-copy .metric-label { color: var(--accent); }
+    .pb-time { font: 700 19px var(--mono); margin-top: 6px; }
+    .pb-race { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .pb-stamp { width: 46px; height: 46px; border: 1px solid var(--accent); border-radius: 5px; color: var(--accent); display: grid; place-items: center; transform: rotate(-7deg); font: 700 9px/.95 var(--mono); text-align: center; }
+    .pb-stamp[hidden] { display: none; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 354px; align-items: start; gap: 25px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 14px; }
+    .section-title { margin: 0; font: 800 25px/.9 var(--display); text-transform: uppercase; }
+    .section-title small { font: 500 9px var(--mono); color: var(--muted); vertical-align: 3px; margin-left: 6px; }
+    .section-kicker { color: var(--muted); font: 10px var(--mono); letter-spacing: .45px; }
+    .filters { display: flex; gap: 3px; padding: 4px; background: #13191a; border: 1px solid rgba(135,164,154,.18); border-radius: var(--radius-control); }
+    .filter { border: 0; border-radius: 5px; background: transparent; padding: 6px 10px; color: var(--muted); font: 500 9px var(--mono); cursor: pointer; }
+    .filter.active { background: #35403d; color: #e6f0e9; font-weight: 700; }
+    .patch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .patch-card { min-width: 0; min-height: 187px; position: relative; overflow: hidden; background: linear-gradient(145deg, #1a2021, #14191b); border: 1px solid rgba(135,164,154,.18); border-radius: 8px; padding: 10px; cursor: pointer; text-align: left; transition: border-color .2s, transform .2s, opacity .2s, box-shadow .2s; }
+    .patch-card:hover { border-color: rgba(255,112,71,.72); box-shadow: 0 10px 24px rgba(0,0,0,.2); transform: translateY(-2px); }
+    .patch-card:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+    .patch-card.hidden { display: none; }
+    .patch-art { height: 112px; position: relative; display: flex; align-items: center; justify-content: center; isolation: isolate; transition: filter .2s ease; }
+    .sticker { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 3px solid #f5f6ff; box-shadow: 0 5px 0 rgba(0,0,0,.28), 0 8px 14px rgba(0,0,0,.3); text-align: center; }
+    .sticker::after { content: ""; position: absolute; inset: 0; z-index: 1; opacity: .22; pointer-events: none; background-image: radial-gradient(currentColor 1px, transparent 1.5px); background-size: 5px 5px; }
+    .sticker > * { position: relative; z-index: 2; }
+    .sticker-first { width: 102px; height: 102px; border-radius: 50%; background: #f0f2ff; color: #1747d4; transform: rotate(-7deg); }
+    .sticker-flower { font: 800 70px/.8 Georgia, serif; text-shadow: 2px 2px 0 #87a7ff; }
+    .sticker-first .sticker-copy { position: absolute; left: -4px; top: 43px; width: calc(100% + 8px); padding: 4px 1px; background: #11151c; color: #fff; transform: rotate(-5deg); font: 900 12px/.9 var(--display); }
+    .sticker-first .sticker-tiny { position: absolute; bottom: 8px; right: 12px; color: #1747d4; font: 700 7px var(--mono); }
+    .sticker-sub75 { width: 132px; height: 82px; border-radius: 7px; background: #1743dc; color: #e2f400; transform: rotate(-7deg); }
+    .sticker-sub75 .sticker-copy { font: 900 34px/.78 var(--display); text-shadow: 2px 2px 0 #092994; }
+    .sticker-sub75 .sticker-caption { margin-top: 7px; font: 700 8px var(--mono); letter-spacing: 1px; }
+    .sticker-spark { position: absolute !important; color: #fff; font: 20px/1 Georgia, serif; }
+    .sticker-sub75 .sticker-spark:first-child { top: 7px; left: 12px; }
+    .sticker-sub75 .sticker-spark:last-child { right: 10px; bottom: 7px; }
+    .sticker-station { width: 98px; height: 98px; background: #d9ed00; color: #10151b; clip-path: polygon(50% 0,61% 16%,77% 5%,80% 25%,100% 27%,89% 45%,100% 58%,81% 66%,86% 87%,66% 83%,54% 100%,43% 82%,23% 94%,21% 73%,1% 67%,13% 51%,1% 35%,22% 30%,19% 10%,39% 18%); transform: rotate(7deg); }
+    .sticker-station .sticker-mark { font: 900 42px/.8 var(--display); }
+    .sticker-station .sticker-caption { margin-top: 5px; font: 800 8px var(--mono); letter-spacing: .5px; }
+    .sticker-division { width: 100px; height: 100px; background: #d3efae; color: #23483c; clip-path: polygon(50% 0,61% 16%,77% 5%,80% 25%,100% 27%,89% 45%,100% 58%,81% 66%,86% 87%,66% 83%,54% 100%,43% 82%,23% 94%,21% 73%,1% 67%,13% 51%,1% 35%,22% 30%,19% 10%,39% 18%); transform: rotate(7deg); }
+    .sticker-division .sticker-mark { font: 900 32px/.8 var(--display); }
+    .sticker-division .sticker-caption { margin-top: 5px; font: 800 7px var(--mono); }
+    .sticker-duo { width: 112px; height: 98px; padding-top: 8px; background: #d9ed00; color: #1642d4; clip-path: polygon(50% 96%,9% 58%,2% 41%,5% 25%,17% 12%,31% 10%,50% 27%,69% 10%,83% 12%,95% 25%,98% 41%,91% 58%); transform: rotate(-5deg); }
+    .sticker-duo .sticker-mark { font: 900 31px/.85 var(--display); }
+    .sticker-duo .sticker-caption { margin-top: 5px; padding: 3px 8px; background: #11151c; color: #fff; font: 700 8px var(--mono); }
+    .sticker-city { width: 102px; height: 102px; border-radius: 50%; border-width: 5px; background: #f3f4ff; color: #1541d0; box-shadow: 0 0 0 3px #1541d0, 0 7px 15px #0005; }
+    .sticker-city .sticker-ring { position: absolute; inset: 5px; border: 1px solid #1541d0; border-radius: 50%; }
+    .sticker-city .sticker-caption { font: 800 9px var(--mono); letter-spacing: .6px; }
+    .sticker-city .sticker-mark { margin: 4px 0; font: 900 22px/.9 var(--display); }
+    .sticker-streak { width: 138px; height: 72px; border-radius: 9px; background: #1743dc; color: #fff; transform: rotate(8deg); }
+    .sticker-streak .sticker-hearts { font: 700 25px/.9 var(--body); letter-spacing: 4px; }
+    .sticker-streak .sticker-caption { margin-top: 6px; color: #e2f400; font: 700 8px var(--mono); letter-spacing: 1px; }
+    .sticker-sub65 { width: 132px; height: 78px; border-radius: 12px; background: #ff7651; color: #25130e; transform: rotate(5deg); }
+    .sticker-sub65 .sticker-copy { font: 900 27px/.8 var(--display); }
+    .sticker-sub65 .sticker-caption { margin-top: 5px; font: 700 7px var(--mono); letter-spacing: .6px; }
+    .sticker-duo2 { width: 108px; height: 96px; border-radius: 50%; background: #e8f1d1; color: #245c4b; transform: rotate(-6deg); }
+    .sticker-duo2 .sticker-mark { font: 900 31px/.85 var(--display); }
+    .sticker-duo2 .sticker-caption { margin-top: 5px; font: 700 7px var(--mono); }
+    .sticker-city3 { width: 124px; height: 78px; border-radius: 9px; background: #f0f3ed; color: #174e42; transform: rotate(-4deg); }
+    .sticker-city3 .sticker-mark { font: 900 30px/.85 var(--display); }
+    .sticker-city3 .sticker-caption { margin-top: 4px; font: 700 7px var(--mono); letter-spacing: .5px; }
+    .sticker-five { width: 104px; height: 98px; border-radius: 50%; background: #e9f076; color: #214337; transform: rotate(6deg); }
+    .sticker-five .sticker-mark { font: 900 42px/.8 var(--display); }
+    .sticker-five .sticker-caption { margin-top: 4px; font: 700 7px var(--mono); }
+    .sticker-ten { width: 104px; height: 98px; border-radius: 8px 50% 50% 50%; background: #255a51; color: #fff; transform: rotate(-5deg); }
+    .sticker-ten .sticker-mark { font: 900 38px/.8 var(--display); }
+    .sticker-ten .sticker-caption { margin-top: 5px; color: #b6e49c; font: 700 7px var(--mono); }
+    .sticker-weekend { width: 130px; height: 76px; border-radius: 9px; background: #f4ede0; color: #a64b31; transform: rotate(4deg); }
+    .sticker-weekend .sticker-mark { font: 900 23px/.85 var(--display); }
+    .sticker-weekend .sticker-caption { margin-top: 5px; font: 700 7px var(--mono); letter-spacing: .8px; }
+    .patch-card:hover .patch-art { filter: brightness(1.12) saturate(1.08); }
+    .patch-state { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 4px 7px; background: rgba(8,10,12,.82); border: 1px solid rgba(101,211,170,.24); border-radius: 4px; color: #76dfb8; font: 600 7px var(--mono); letter-spacing: .55px; }
+    .patch-state.locked { color: #9da5ae; }
+    .patch-card.locked .patch-art { filter: saturate(.35); }
+    .patch-info { padding: 9px 2px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .patch-name { font: 700 14px/.95 var(--display); text-transform: uppercase; letter-spacing: .25px; }
+    .patch-sub { margin-top: 5px; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .patch-index { color: var(--muted); font: 9px var(--mono); padding-top: 2px; }
+    .wall-footer { display: flex; justify-content: space-between; border-top: 1px solid #252b34; margin-top: 13px; padding-top: 11px; color: var(--muted); font-size: 10px; }
+    .wall-footer strong { color: var(--paper); font-weight: 600; }
+    .text-link { color: var(--accent); text-decoration: none; font: 600 9px var(--mono); }
+    .text-link:hover { text-decoration: underline; }
+    button.text-link { border: 0; padding: 0; background: none; cursor: pointer; }
+    .leaderboard { border: 1px solid var(--line); border-radius: var(--radius-surface); background: linear-gradient(145deg, #191f20, #121718); overflow: hidden; box-shadow: 0 14px 36px rgba(0,0,0,.16); }
+    .board-head { padding: 16px 16px 12px; border-bottom: 1px solid rgba(135,164,154,.16); background: linear-gradient(115deg, rgba(101,211,170,.08), transparent 58%); }
+    .board-topline { display: flex; justify-content: space-between; align-items: center; }
+    .board-title { font: 800 24px/.9 var(--display); text-transform: uppercase; }
+    .live { color: var(--green); display: inline-flex; align-items: center; gap: 5px; font: 600 8px var(--mono); }
+    .live::before { content: ""; width: 5px; height: 5px; background: var(--green); border-radius: 50%; box-shadow: 0 0 7px var(--green); }
+    .board-sub { color: var(--muted); font-size: 10px; margin-top: 6px; }
+    .board-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    .board-tabs { display: flex; gap: 13px; }
+    .board-tab { padding: 0 0 6px; border: 0; background: none; border-bottom: 1px solid transparent; color: #7e8792; cursor: pointer; font: 500 9px var(--mono); }
+    .board-tab.active { color: var(--accent); border-color: var(--accent); }
+    .week { color: #828b96; font: 8px var(--mono); }
+    .board-table { width: 100%; border-collapse: collapse; }
+    .board-table th { padding: 9px 9px; border-bottom: 1px solid #282e37; color: var(--muted); text-align: left; font: 500 9px var(--mono); }
+    .board-table th:first-child, .board-table td:first-child { padding-left: 15px; }
+    .board-table th:last-child, .board-table td:last-child { padding-right: 14px; text-align: right; }
+    .board-table td { padding: 10px 9px; border-bottom: 1px solid #20262e; font-size: 10px; }
+    .board-table tr:last-child td { border-bottom: 0; }
+    .rank { color: #88919b; font: 600 10px var(--mono); width: 25px; }
+    .rank.top { color: var(--accent); }
+    .competitor { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .mini-avatar { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; background: #313941; color: #e4e9e1; font: 600 8px var(--mono); }
+    .mini-avatar.a { background: #4a3e34; color: #ffc18b; }
+    .mini-avatar.b { background: #324544; color: #9ce0d1; }
+    .mini-avatar.c { background: #3d354b; color: #cabaff; }
+    .mini-avatar.d { background: #4b3535; color: #ffb1a1; }
+    .competitor-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 600; }
+    .you { color: #808995; font: 7px var(--mono); margin-top: 2px; }
+    .board-time { color: #dce1dc; font: 500 9px var(--mono); white-space: nowrap; }
+    .change { color: var(--green); font: 600 8px var(--mono); }
+    .change.down { color: #ff876f; }
+    .board-foot { padding: 11px 15px; border-top: 1px solid #282e37; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 10px; }
+    .crew-note { margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(135,164,154,.16); border-left: 2px solid var(--accent); border-radius: var(--radius-control); background: #171d1e; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .crew-note-label { color: var(--muted); font-size: 10px; }
+    .crew-note-name { font: 700 13px var(--display); text-transform: uppercase; margin-top: 3px; }
+    .crew-score { text-align: right; color: var(--accent); font: 700 17px var(--mono); }
+    .crew-score small { display: block; color: #7d8792; font: 8px var(--mono); margin-top: 2px; }
+    .section { scroll-margin-top: 88px; }
+    .race-log { margin-top: 39px; border-top: 1px solid #252b34; padding-top: 20px; }
+    .race-row { display: grid; grid-template-columns: 1fr 130px 110px 100px; gap: 15px; align-items: center; padding: 12px 0; border-bottom: 1px solid #222831; }
+    .race-name { font-weight: 600; font-size: 11px; }
+    .race-meta { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .race-value { color: #e5e9e2; font: 500 10px var(--mono); }
+    .race-value small { display: block; color: var(--muted); font: 9px var(--mono); margin-top: 4px; }
+    .race-status { color: #45d6a1; font: 600 8px var(--mono); }
+    .race-status::before { content: "✓ "; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translate(-50%, 18px); opacity: 0; pointer-events: none; transition: .2s ease; z-index: 10; padding: 11px 16px; border-radius: var(--radius-control); background: var(--accent); color: #18120f; font: 600 10px var(--mono); box-shadow: 0 8px 26px #0008; }
+    .toast.show { transform: translate(-50%,0); opacity: 1; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(4,6,8,.78); backdrop-filter: blur(8px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(420px, 100%); background: linear-gradient(145deg, #202727, #171d1e); border: 1px solid #3b4946; border-radius: var(--radius-large); padding: 22px; position: relative; box-shadow: 0 24px 70px rgba(0,0,0,.38); animation: arrive .18s ease-out; }
+    @keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-close { position: absolute; right: 14px; top: 13px; border: 0; background: none; color: #9aa2ad; font-size: 20px; cursor: pointer; }
+    .modal .patch-art { height: 180px; margin: 12px 0; }
+    .modal .sticker-first { transform: rotate(-7deg) scale(1.4); }
+    .modal .sticker-sub75 { transform: rotate(-7deg) scale(1.4); }
+    .modal .sticker-station { transform: rotate(7deg) scale(1.4); }
+    .modal .sticker-duo { transform: rotate(-5deg) scale(1.4); }
+    .modal .sticker-city { transform: scale(1.4); }
+    .modal .sticker-streak { transform: rotate(8deg) scale(1.4); }
+    .modal h2 { font: 800 28px/.95 var(--display); text-transform: uppercase; margin: 0; }
+    .modal p { color: #9aa2ad; line-height: 1.6; font-size: 11px; }
+    .modal .button { margin-top: 8px; width: 100%; }
+    .share-link { border: 1px solid #343b46; padding: 11px; color: #c3cad1; font: 10px var(--mono); margin: 14px 0 4px; background: #11151a; overflow-wrap: anywhere; }
+    #authView[hidden], .site-header[hidden], #athleteDashboard[hidden], #adminDashboard[hidden] { display: none !important; }
+    .auth-view { min-height: calc(100vh - 3px); display: grid; place-items: center; padding: 34px 22px; background: radial-gradient(ellipse at 18% 80%, rgba(255,90,31,.1), transparent 34%), repeating-linear-gradient(117deg, transparent 0 74px, rgba(255,255,255,.012) 75px 76px, transparent 77px 150px); }
+    .auth-shell { width: min(940px, 100%); display: grid; grid-template-columns: 1fr minmax(330px, .82fr); border: 1px solid var(--line); border-radius: var(--radius-large); background: #111718; box-shadow: 0 28px 80px #0008; overflow: hidden; }
+    .auth-story { min-height: 490px; padding: 34px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(145deg, #1a2028, #101318 70%); border-right: 1px solid #303741; position: relative; overflow: hidden; }
+    .auth-story::after { content: "HYPE"; position: absolute; right: -14px; bottom: -30px; color: rgba(255,255,255,.025); font: 900 170px/.8 var(--display); pointer-events: none; }
+    .auth-brand { display: flex; align-items: center; gap: 11px; position: relative; z-index: 1; }
+    .auth-brand-mark { width: 38px; height: 38px; display: grid; place-items: center; background: var(--accent); color: var(--ink); font: 900 24px var(--display); transform: skew(-8deg); }
+    .auth-brand-name { font: 900 31px/.8 var(--display); }
+    .auth-brand-name span { color: var(--accent); }
+    .auth-brand-tag { margin-top: 6px; color: #929ba6; font: 8px var(--mono); letter-spacing: 1px; }
+    .auth-pitch { position: relative; z-index: 1; max-width: 390px; }
+    .auth-pitch h1 { font: 900 56px/.85 var(--display); text-transform: uppercase; margin: 12px 0; }
+    .auth-pitch h1 span { color: var(--accent); }
+    .auth-pitch p { color: #9aa2ad; font-size: 12px; line-height: 1.7; max-width: 330px; }
+    .auth-proof { display: flex; gap: 20px; position: relative; z-index: 1; }
+    .auth-proof strong { display: block; color: var(--accent); font: 800 24px var(--display); }
+    .auth-proof span { display: block; color: #79828e; font: 8px var(--mono); letter-spacing: .6px; margin-top: 3px; }
+    .auth-panel { padding: 34px 30px; align-self: center; }
+    .auth-panel h2 { margin: 0; font: 800 29px/.95 var(--display); text-transform: uppercase; }
+    .auth-subtitle { margin: 8px 0 19px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #303741; margin-bottom: 18px; }
+    .auth-tab { padding: 10px 6px; border: 0; border-bottom: 2px solid transparent; background: none; color: #89919d; cursor: pointer; font: 600 9px var(--mono); }
+    .auth-tab.active { color: var(--accent); border-color: var(--accent); }
+    .auth-form { display: grid; gap: 12px; }
+    .auth-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .auth-fields[hidden] { display: none !important; }
+    .auth-field { display: grid; gap: 6px; color: #a4acb5; font: 500 8px var(--mono); letter-spacing: .5px; }
+    .auth-field.wide { grid-column: 1 / -1; }
+    .auth-field input, .auth-field select { min-width: 0; width: 100%; padding: 11px; border: 1px solid #3a4745; border-radius: 6px; background: #111819; color: var(--paper); font: 11px var(--body); }
+    .auth-field input:focus, .auth-field select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .auth-submit { width: 100%; margin-top: 3px; }
+    .google-auth { width: 100%; display: flex; justify-content: center; align-items: center; gap: 9px; }
+    .google-mark { font: 700 14px var(--body); color: #fff; }
+    .auth-divider { display: flex; align-items: center; gap: 10px; color: #727c88; font: 8px var(--mono); }
+    .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #303741; }
+    .auth-notice { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .auth-error { min-height: 14px; color: #ff876f; font-size: 9px; }
+    .auth-error.auth-success { color: #45d6a1; }
+    .admin-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 22px; }
+    .admin-heading h1 { margin: 5px 0 0; font: 800 42px/.95 var(--display); text-transform: uppercase; }
+    .admin-heading p { color: #929ba6; font-size: 11px; margin: 8px 0 0; }
+    .admin-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border: 1px solid var(--line); border-radius: var(--radius-surface); background: #151b1c; margin-bottom: 28px; overflow: hidden; }
+    .admin-kpi { min-height: 86px; padding: 17px; border-right: 1px solid #282e37; }
+    .admin-kpi:last-child { border-right: 0; }
+    .admin-kpi-label { color: #87909b; font: 500 8px var(--mono); letter-spacing: .7px; text-transform: uppercase; }
+    .admin-kpi-value { margin-top: 8px; color: var(--accent); font: 800 28px/.9 var(--display); }
+    .admin-section { margin-top: 26px; }
+    .admin-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-control); background: #141a1b; }
+    .admin-table { width: 100%; min-width: 730px; border-collapse: collapse; }
+    .admin-table th, .admin-table td { padding: 11px 12px; border-bottom: 1px solid #252b34; text-align: left; font-size: 9px; white-space: nowrap; }
+    .admin-table th { color: #828b96; font: 500 8px var(--mono); letter-spacing: .4px; }
+    .admin-table td { color: #e4e9e1; }
+    .admin-table tr:last-child td { border-bottom: 0; }
+    .admin-role { color: var(--accent); font: 600 8px var(--mono); }
+    .admin-status { color: #45d6a1; font: 600 8px var(--mono); }
+    .admin-status.pending { color: #ffc184; }
+    .admin-action { padding: 6px 8px; font-size: 8px; }
+    .admin-empty { padding: 20px 14px; color: #89919d; font-size: 10px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; color: #a4acb5; font: 500 9px var(--mono); }
+    .form-field.wide { grid-column: 1 / -1; }
+    .form-field input, .form-field select { min-width: 0; width: 100%; border: 1px solid #3a4745; border-radius: 6px; padding: 10px; background: #111819; color: var(--paper); font: 11px var(--body); }
+    .form-field input:focus, .form-field select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .modal-board { width: min(620px, 100%); }
+    .full-board-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    .full-board-table th, .full-board-table td { border-bottom: 1px solid #2a303a; padding: 9px 5px; text-align: left; font-size: 10px; }
+    .full-board-table th { color: #87909b; font: 500 8px var(--mono); }
+    .full-board-table td:nth-child(1), .full-board-table td:nth-child(3), .full-board-table td:nth-child(4) { font-family: var(--mono); }
+    .race-status.pending { color: #ffc184; }
+    .race-status.pending::before { content: "◷ "; }
+    @media (max-width: 980px) {
+      .profile-strip { grid-template-columns: minmax(240px, 1.5fr) repeat(3, minmax(95px,.7fr)); }
+      .personal-best { grid-column: 1 / -1; border-top: 1px solid #252b34; border-left: 0; padding: 10px 18px; }
+      .pb-stamp { width: 38px; height: 38px; }
+      .athlete-next { grid-template-columns: minmax(0,1fr) auto; gap: 12px 18px; }
+      .next-progress { grid-column: 1; grid-row: 2; }
+      #nextAction { grid-column: 2; grid-row: 1 / 3; }
+      .content-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+      .patch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .patch-card { min-height: 180px; }
+    }
+    @media (max-width: 720px) {
+      .auth-view { padding: 18px 14px; }
+      .auth-shell { grid-template-columns: 1fr; }
+      .auth-story { min-height: 230px; padding: 22px; border-right: 0; border-bottom: 1px solid #303741; }
+      .auth-pitch h1 { font-size: 39px; }
+      .auth-proof { display: none; }
+      .auth-panel { padding: 25px 22px; }
+      .admin-heading { align-items: flex-start; flex-direction: column; }
+      .admin-heading h1 { font-size: 36px; }
+      .admin-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .admin-kpi:nth-child(2) { border-right: 0; }
+      .admin-kpi:nth-child(-n+2) { border-bottom: 1px solid #282e37; }
+      .site-header { height: auto; min-height: 52px; padding: 0 14px; gap: 0; flex-wrap: wrap; }
+      .brand { min-width: auto; height: 52px; flex: 1 1 auto; }
+      .brand-caption, .season-tag { display: none; }
+      .main-nav { order: 3; flex: 0 0 100%; height: 40px; align-self: auto; justify-content: space-between; gap: 0; border-top: 1px solid #222730; }
+      .nav-link { flex: 1 1 0; height: 100%; padding: 0 4px; text-align: center; white-space: nowrap; font-size: 10px; }
+      .nav-link.active::after { bottom: 0; }
+      .header-right { height: 52px; margin-left: auto; gap: 8px; flex: 0 0 auto; }
+      .header-right .button { padding: 7px 10px; font-size: 10px; white-space: nowrap; }
+      .page { width: calc(100% - 34px); padding-top: 27px; }
+      .intro-row { align-items: flex-start; flex-direction: column; gap: 15px; }
+      h1 { font-size: 38px; }
+      .intro-actions { width: 100%; }
+      .intro-actions .button { flex: 1; }
+      .athlete-next { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
+      .athlete-next::after { right: -9px; top: -13px; font-size: 58px; }
+      .next-progress, #nextAction { grid-column: 1; grid-row: auto; }
+      #nextAction { width: 100%; }
+      .empty-race-state { grid-template-columns: 34px minmax(0,1fr); gap: 10px; padding: 14px; }
+      #emptyRaceAction { grid-column: 1 / -1; width: 100%; }
+      .shared-brand { margin-bottom: 20px; }
+      .shared-hero { min-height: 0; padding: 20px; }
+      .shared-hero::after { top: -8px; right: -27px; font-size: 56px; }
+      .shared-person { align-items: center; flex-wrap: wrap; gap: 12px; }
+      .shared-person .athlete-avatar { width: 56px; height: 56px; }
+      .shared-person h1 { font-size: 38px; }
+      .shared-badge { width: auto; margin: 5px 0 0 68px; text-align: left; }
+      .shared-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 0; margin-top: 22px; padding-top: 16px; }
+      .shared-stat { padding-left: 12px; }
+      .shared-stat:nth-child(odd) { padding-left: 0; border-left: 0; }
+      .shared-stat-label { font-size: 8px; }
+      .shared-stat-value { font-size: 26px; }
+      .shared-patches { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+      .shared-patch-card { min-height: 160px; padding-inline: 8px; }
+      .shared-patch-copy h3 { font-size: 13px; }
+      .shared-cta { align-items: flex-start; flex-direction: column; padding: 18px 4px; }
+      .shared-cta .button { width: 100%; }
+      .profile-strip { grid-template-columns: repeat(3, 1fr); }
+      .athlete { grid-column: 1 / -1; border-bottom: 1px solid #252b34; }
+      .metric { padding: 13px 12px; }
+      .metric:first-of-type { border-left: 0; }
+      .metric-value { font-size: 22px; }
+      .personal-best { grid-column: 1 / -1; }
+      .content-grid { grid-template-columns: 1fr; }
+      .leaderboard-panel { grid-row: 2; }
+      .patch-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .patch-card { min-height: 177px; }
+      .patch-art { height: 104px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .race-row { grid-template-columns: minmax(0,1fr) 90px; gap: 8px; }
+      .race-row > :nth-child(3), .race-row > :nth-child(4) { display: none; }
+    }
+    @media (max-width: 390px) {
+      .nav-link { font-size: 9px; }
+      .patch-grid { gap: 7px; }
+      .patch-card { padding: 8px; min-height: 168px; }
+      .patch-art { height: 94px; }
+      .patch-glyph { font-size: 43px; }
+      .filters { align-self: stretch; justify-content: space-between; }
+      .filter { padding-inline: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+  <section class="auth-view" id="authView" aria-label="HYPE account access">
+    <div class="auth-shell">
+      <div class="auth-story">
+        <div class="auth-brand"><span class="auth-brand-mark">H</span><div><div class="auth-brand-name">HY<span>PE</span></div><div class="auth-brand-tag">HYBRID PERFORMANCE, EARNED</div></div></div>
+        <div class="auth-pitch"><div class="eyebrow">YOUR WORK. YOUR WALL.</div><h1>Proof looks<br>good on <span>you.</span></h1><p>Keep your finishes, splits and crew progress in one place. Every result earns its place.</p></div>
+        <div class="auth-proof"><div><strong>01</strong><span>RACE PROOF</span></div><div><strong>∞</strong><span>REASONS TO RETURN</span></div></div>
+      </div>
+      <section class="auth-panel">
+        <h2 id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to your athlete or admin profile.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Account access"><button type="button" class="auth-tab active" data-auth-mode="login">SIGN IN</button><button type="button" class="auth-tab" data-auth-mode="signup">CREATE PROFILE</button></div>
+        <button type="button" class="button google-auth" id="googleAuthButton"><span class="google-mark" aria-hidden="true">G</span> CONTINUE WITH GOOGLE</button>
+        <div class="auth-divider" style="margin:14px 0">OR USE EMAIL</div>
+        <form class="auth-form" id="authForm" novalidate>
+          <div class="auth-fields" id="signupFields" hidden>
+            <label class="auth-field wide">FULL NAME<input name="fullName" autocomplete="name" maxlength="60" placeholder="Your name"></label>
+            <label class="auth-field">CITY<input name="city" autocomplete="address-level2" maxlength="40" placeholder="Delhi"></label>
+            <label class="auth-field">CREW<input name="crew" maxlength="50" placeholder="Your crew"></label>
+            <label class="auth-field">DIVISION<input name="division" maxlength="35" placeholder="Open Men"></label>
+          </div>
+          <label class="auth-field">EMAIL<input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></label>
+          <label class="auth-field">PASSWORD<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="100" placeholder="At least 8 characters"></label>
+          <div class="auth-error" id="authError" role="alert" aria-live="polite"></div>
+          <button type="submit" class="button primary auth-submit" id="authSubmit">SIGN IN</button>
+        </form>
+        <p class="auth-notice">After successful sign-in, profiles and race records sync through Supabase. Admin access is granted by the project owner and enforced by database policies.</p>
+      </section>
+    </div>
+  </section>
+  <header class="site-header" id="appHeader" hidden>
+    <a class="brand" href="#wall" aria-label="HYPE home">
+      <span class="brand-mark">H</span>
+      <span><span class="brand-word">HY<span>PE</span></span><span class="brand-caption">HYBRID PERFORMANCE, EARNED</span></span>
+    </a>
+    <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+      <button class="nav-link active" data-scroll="wall">Badges</button>
+      <button class="nav-link" data-scroll="leaderboard">Crew board</button>
+      <button class="nav-link" data-scroll="race-log">Race log</button>
+    </nav>
+    <div class="header-right"><span class="season-tag" id="headerRole">ATHLETE PROFILE</span><button class="avatar" id="profileButton" aria-label="View athlete profile"><span class="avatar-initials">?</span><img class="avatar-photo" alt="" hidden></button><button class="button" id="logoutButton" type="button">Sign out</button></div>
+  </header>
+
+  <main class="page" id="athleteDashboard" hidden>
+    <div class="intro-row">
+      <div>
+        <div class="eyebrow" id="athleteEyebrow">Athlete profile</div>
+        <h1>Race hard<span class="slash">.</span><br>Earn the HYPE<span class="slash">.</span></h1>
+        <p class="intro-copy" id="dashboardIntroCopy">Every split tells a story. Every badge is proof.</p>
+      </div>
+      <div class="intro-actions">
+        <button class="button" id="shareButton"><span aria-hidden="true">↗</span> Share wall</button>
+        <button class="button primary" id="logButton"><span class="plus" aria-hidden="true">+</span> Log a finish</button>
+      </div>
+    </div>
+
+    <section class="athlete-next" aria-label="Your next milestone" aria-live="polite">
+      <div class="next-copy"><div class="eyebrow" id="nextEyebrow">YOUR NEXT CHECKPOINT</div><h2 id="nextTitle">First finish. First badge.</h2><p id="nextCopy">Log your race result to start a verified record and unlock the First Finish badge.</p></div>
+      <div class="next-progress"><div class="next-progress-meta"><span id="nextProgressLabel">0 / 1 VERIFIED FINISH</span><strong id="nextProgressValue">0%</strong></div><div class="progress-track" id="nextProgress" role="progressbar" aria-label="Milestone progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress-fill" id="nextProgressFill"></span></div></div>
+      <button class="button primary" id="nextAction" type="button"><span class="plus" aria-hidden="true">+</span> LOG A FINISH</button>
+    </section>
+
+    <section class="profile-strip" aria-label="Athlete race statistics">
+      <div class="athlete">
+        <div class="athlete-avatar" id="athleteInitials"><span class="avatar-initials">?</span><img class="athlete-photo" alt="" hidden></div>
+        <div><div class="athlete-name" id="athleteName">Athlete</div><div class="athlete-meta" id="athleteMeta">Crew · Division</div><div class="verify"><span class="verify-dot"></span> ATHLETE PROFILE</div></div>
+      </div>
+      <div class="metric"><span class="metric-label">Verified races</span><span class="metric-value" id="verifiedRaceCount">00</span><span class="metric-detail" id="cityCount">0 CITIES</span></div>
+      <div class="metric"><span class="metric-label">Badges earned</span><span class="metric-value accent" id="badgeCount">0 / 12</span><span class="metric-detail">MILESTONES EARNED</span></div>
+      <div class="metric"><span class="metric-label">Crew rank</span><span class="metric-value" id="crewRankValue">—</span><span class="metric-detail" id="crewRankDetail">NO RANK YET</span></div>
+      <div class="personal-best"><div class="pb-copy"><div class="metric-label">Personal best · verified</div><div class="pb-time" id="pbTime">--:--:--</div><div class="pb-race" id="pbRace">No verified race yet</div></div><div class="pb-stamp">PB<br>VERIFIED</div></div>
+    </section>
+
+      <div class="content-grid">
+      <section class="section" id="wall">
+        <div class="section-heading">
+          <div><h2 class="section-title">Badge wall <small id="badgeWallCount">00 / 12</small></h2><div class="section-kicker" style="margin-top:7px">EARNED IN THE ARENA. KEPT FOR GOOD.</div></div>
+          <div class="filters" role="group" aria-label="Filter badges">
+            <button class="filter active" data-filter="all">All 12</button>
+            <button class="filter" data-filter="earned">Earned 00</button>
+            <button class="filter" data-filter="locked">Locked 12</button>
+          </div>
+        </div>
+        <div class="patch-grid" id="badgeGrid"></div>
+        <div class="admin-empty" id="emptyBadgeState" hidden>No badges earned yet. Log your first verified finish to start your wall.</div>
+        <div class="wall-footer"><span><strong>Proof, not promises.</strong> Results matched to official race data.</span><a class="text-link" href="#race-log">VIEW RACE LOG ↗</a></div>
+      </section>
+
+      <aside class="section leaderboard-panel" id="leaderboard">
+        <div class="leaderboard">
+          <div class="board-head">
+            <div class="board-topline"><div class="board-title">Crew board</div><span class="sample-tag">SAMPLE RANKS</span></div>
+            <div class="board-sub">Community example · connect a crew for your standings</div>
+            <div class="board-controls"><div class="board-tabs" role="tablist" aria-label="Leaderboard category"><button class="board-tab active" data-board="overall">OVERALL</button><button class="board-tab" data-board="station">STATIONS</button></div><span class="week">WEEK 24</span></div>
+          </div>
+          <table class="board-table"><thead><tr><th>#</th><th>ATHLETE</th><th id="scoreHeading">BEST TIME</th><th>Δ</th></tr></thead><tbody id="boardRows"></tbody></table>
+          <div class="board-foot"><span>Illustrative results · not your crew standings</span><button class="text-link" id="fullBoardButton">VIEW EXAMPLE ↗</button></div>
+        </div>
+        <div class="crew-note"><div><div class="crew-note-label">Your crew is sitting at</div><div class="crew-note-name">Delhi Hybrid Club</div></div><div class="crew-score">#03<small>IN DELHI</small></div></div>
+      </aside>
+    </div>
+
+    <section class="section race-log" id="race-log">
+      <div class="section-heading"><div><h2 class="section-title">Race log <small id="raceLogCount">00 VERIFIED</small></h2><div class="section-kicker" style="margin-top:7px">OFFICIAL RESULTS, MATCHED AND STORED.</div></div><a class="text-link" href="#wall">BACK TO WALL ↑</a></div>
+      <div id="raceRows"></div>
+      <div class="empty-race-state" id="emptyRaceState"><div class="empty-race-index">01</div><div><div class="empty-race-title">Your race story starts here.</div><div class="empty-race-copy">Add a finish to build your verified record. Pending results stay marked for review.</div></div><button class="button primary" id="emptyRaceAction" type="button">LOG FIRST FINISH</button></div>
+    </section>
+  </main>
+  <main class="page shared-profile" id="sharedProfileView" hidden>
+    <a class="shared-brand" href="./index.html" aria-label="HYPE home"><span class="brand-mark">H</span><span class="shared-brand-name">HY<span>PE</span></span></a>
+    <div id="sharedProfileContent" hidden>
+      <section class="shared-hero" aria-label="Shared athlete profile">
+        <div class="shared-person">
+          <div class="athlete-avatar" id="sharedAvatar"><span class="avatar-initials">?</span><img class="athlete-photo" alt="" hidden></div>
+          <div><div class="eyebrow">HYPE / RACE PROFILE</div><h1 id="sharedName">Athlete</h1><p class="shared-meta" id="sharedMeta"></p></div>
+          <span class="shared-badge" id="sharedBadge">PUBLIC<br>PROFILE</span>
+        </div>
+        <div class="shared-stats">
+          <div class="shared-stat"><div class="shared-stat-label">Verified finishes</div><div class="shared-stat-value" id="sharedRaceCount">00</div><div class="shared-stat-detail">OFFICIAL RESULTS</div></div>
+          <div class="shared-stat"><div class="shared-stat-label">Personal best</div><div class="shared-stat-value" id="sharedBestTime">—</div><div class="shared-stat-detail" id="sharedBestRace">NO VERIFIED TIME</div></div>
+          <div class="shared-stat"><div class="shared-stat-label">Race cities</div><div class="shared-stat-value" id="sharedCityCount">00</div><div class="shared-stat-detail">ON THE MAP</div></div>
+          <div class="shared-stat"><div class="shared-stat-label">Badges earned</div><div class="shared-stat-value" id="sharedBadgeCount">00 / 12</div><div class="shared-stat-detail">MILESTONES</div></div>
+        </div>
+      </section>
+      <section class="shared-section"><div class="section-heading"><div><h2 class="section-title">Badge wall</h2><div class="section-kicker" style="margin-top:7px">EARNED IN THE ARENA. KEPT FOR GOOD.</div></div></div><div class="shared-patches" id="sharedPatches"></div><div class="shared-empty" id="sharedPatchesEmpty" hidden>The first badge is waiting on a verified finish.</div></section>
+      <section class="section race-log shared-section"><div class="section-heading"><div><h2 class="section-title">Race record</h2><div class="section-kicker" style="margin-top:7px">VERIFIED RESULTS ONLY</div></div></div><div class="shared-race-list" id="sharedRaceRows"></div><div class="shared-empty" id="sharedRacesEmpty" hidden>No verified finishes yet. The next one could start the story.</div></section>
+      <section class="shared-cta"><div><h2>Build your own race record.</h2><p>Sign up with HYPE and turn every verified finish into proof.</p></div><a class="button primary" href="./index.html">JOIN HYPE</a></section>
+      <p class="shared-note">Only verified races and public profile details appear here. Pending and rejected submissions and account email stay private.</p>
+    </div>
+    <div class="shared-error" id="sharedProfileError" role="status">Loading shared profile…</div>
+  </main>
+  <main class="page" id="adminDashboard" hidden>
+    <div class="admin-heading"><div><div class="eyebrow">HYPE / OPERATIONS</div><h1>Admin dashboard<span style="color:var(--accent)">.</span></h1><p>Profiles, race submissions and badge progress across the platform.</p></div><button class="button primary" id="adminRefresh" type="button">REFRESH DATA</button></div>
+    <section class="admin-kpis" aria-label="Platform summary">
+      <div class="admin-kpi"><div class="admin-kpi-label">Total profiles</div><div class="admin-kpi-value" id="adminTotalProfiles">0</div></div>
+      <div class="admin-kpi"><div class="admin-kpi-label">Athletes</div><div class="admin-kpi-value" id="adminAthleteCount">0</div></div>
+      <div class="admin-kpi"><div class="admin-kpi-label">Admin profiles</div><div class="admin-kpi-value" id="adminAdminCount">0</div></div>
+      <div class="admin-kpi"><div class="admin-kpi-label">Pending results</div><div class="admin-kpi-value" id="adminPendingCount">0</div></div>
+    </section>
+    <section class="admin-section"><div class="section-heading"><div><h2 class="section-title">Race submissions</h2><div class="section-kicker" style="margin-top:7px">REVIEW AND UPDATE RESULT STATUS</div></div></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ATHLETE</th><th>RACE</th><th>CITY</th><th>DIVISION</th><th>FINISH</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="adminRaceRows"></tbody></table><div class="admin-empty" id="adminRaceEmpty" hidden>No race submissions have been logged.</div></div></section>
+    <section class="admin-section"><div class="section-heading"><div><h2 class="section-title">Athlete profiles</h2><div class="section-kicker" style="margin-top:7px">ALL REGISTERED ACCOUNTS</div></div></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>NAME</th><th>EMAIL</th><th>ROLE</th><th>CITY</th><th>CREW</th><th>RACES</th><th>BADGES</th><th>CREATED</th><th></th></tr></thead><tbody id="adminMemberRows"></tbody></table><div class="admin-empty" id="adminMemberEmpty" hidden>No profiles yet.</div></div></section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal" id="modalContent"><button class="modal-close" aria-label="Close dialog">×</button></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script>
+    const badges = {
+      first: { title: "First Finish", status: "LOCKED · FIRST VERIFIED FINISH", description: "Submit one official race result and get it verified.", art: "first" },
+      sub75: { title: "Sub-75", status: "LOCKED · UNDER 75 MIN", description: "Finish a verified race in under 1:15:00.", art: "sub75" },
+      sub65: { title: "Sub-65", status: "LOCKED · UNDER 65 MIN", description: "Finish a verified race in under 1:05:00.", art: "sub65" },
+      division: { title: "Division Explorer", status: "LOCKED · 2 DIVISIONS", description: "Record verified finishes in two different divisions.", art: "division" },
+      duo: { title: "Doubles Duo", status: "LOCKED · DOUBLES FINISH", description: "Complete one verified doubles race.", art: "duo" },
+      doubleDown: { title: "Doubles Regular", status: "LOCKED · 2 DOUBLES FINISHES", description: "Complete two verified doubles races.", art: "doubleDown" },
+      city: { title: "City Tour", status: "LOCKED · 2 CITIES", description: "Log verified finishes in two different cities.", art: "city" },
+      cityHopper: { title: "City Hopper", status: "LOCKED · 3 CITIES", description: "Log verified finishes in three different cities.", art: "cityHopper" },
+      streak: { title: "Three-Race Streak", status: "LOCKED · 3 FINISHES", description: "Log three verified finishes to start your streak.", art: "streak" },
+      five: { title: "Five-Race Club", status: "LOCKED · 5 FINISHES", description: "Reach five verified race finishes.", art: "five" },
+      ten: { title: "Ten-Race Club", status: "LOCKED · 10 FINISHES", description: "Reach ten verified race finishes.", art: "ten" },
+      weekend: { title: "Weekend Warrior", status: "LOCKED · WEEKEND RACE", description: "Complete a verified race on a Saturday or Sunday.", art: "weekend" }
+    };
+    const stickerArtwork = {
+      first: '<div class="sticker sticker-first"><span class="sticker-flower">✿</span><span class="sticker-copy">FIRST FINISH</span><span class="sticker-tiny">HYPE / 01</span></div>',
+      sub75: '<div class="sticker sticker-sub75"><span class="sticker-spark">✦</span><span class="sticker-copy">SUB<br>75</span><span class="sticker-caption">65 IS NEXT</span><span class="sticker-spark">✦</span></div>',
+      division: '<div class="sticker sticker-division"><span class="sticker-mark">2×</span><span class="sticker-caption">DIVISIONS</span></div>',
+      duo: '<div class="sticker sticker-duo"><span class="sticker-mark">2 × U</span><span class="sticker-caption">DOUBLES DUO</span></div>',
+      sub65: '<div class="sticker sticker-sub65"><span class="sticker-copy">SUB 65</span><span class="sticker-caption">ELITE TIME</span></div>',
+      doubleDown: '<div class="sticker sticker-duo2"><span class="sticker-mark">2×</span><span class="sticker-caption">DOUBLES REGULAR</span></div>',
+      city: '<div class="sticker sticker-city"><span class="sticker-ring"></span><span class="sticker-caption">CITY TOUR</span><span class="sticker-mark">02</span><span class="sticker-caption">DELHI · MUMBAI</span></div>',
+      cityHopper: '<div class="sticker sticker-city3"><span class="sticker-mark">03+</span><span class="sticker-caption">CITY HOPPER</span></div>',
+      streak: '<div class="sticker sticker-streak"><span class="sticker-hearts">♡ ♡ ♡</span><span class="sticker-caption">3 RACE STREAK</span></div>',
+      five: '<div class="sticker sticker-five"><span class="sticker-mark">05</span><span class="sticker-caption">RACE CLUB</span></div>',
+      ten: '<div class="sticker sticker-ten"><span class="sticker-mark">10</span><span class="sticker-caption">RACE CLUB</span></div>',
+      weekend: '<div class="sticker sticker-weekend"><span class="sticker-mark">WEEKEND</span><span class="sticker-caption">WARRIOR</span></div>'
+    };
+    function renderPatchArt(art) {
+      return `<div class="patch-art ${art}" aria-hidden="true">${stickerArtwork[art]}</div>`;
+    }
+    function renderBadgeWall(earned, shared = false) {
+      const container = document.getElementById(shared ? "sharedPatches" : "badgeGrid");
+      const cards = Object.entries(badges).map(([id, badge], index) => {
+        const isEarned = earned.includes(id);
+        if (shared) {
+          const card = document.createElement("article");
+          card.className = `shared-patch-card ${isEarned ? "earned" : "locked"}`;
+          card.innerHTML = `<span class="shared-patch-state">${isEarned ? "✓ EARNED" : "LOCKED"}</span>${renderPatchArt(badge.art)}<div class="shared-patch-copy"><h3>${safeText(badge.title)}</h3></div><p class="shared-patch-criterion">${safeText(badge.description)}</p>`;
+          return card;
+        }
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `patch-card${isEarned ? "" : " locked"}`;
+        card.dataset.status = isEarned ? "earned" : "locked";
+        card.dataset.badge = id;
+        card.setAttribute("aria-label", `${badge.title}, ${isEarned ? "earned" : badge.status}`);
+        card.innerHTML = `<span class="patch-state${isEarned ? "" : " locked"}">${isEarned ? "✓ EARNED" : "◌ LOCKED"}</span>${renderPatchArt(badge.art)}<div class="patch-info"><div><div class="patch-name">${safeText(badge.title)}</div><div class="patch-sub">${safeText(badge.description)}</div></div><span class="patch-index">${String(index + 1).padStart(2, "0")}</span></div>`;
+        return card;
+      });
+      container.replaceChildren(...cards);
+    }
+    const boardData = {
+      overall: [
+        { rank: "01", initials: "AM", name: "Arjun Mehta", time: "01:11:06", change: "↑ 2", cls: "a" },
+        { rank: "02", initials: "RK", name: "Rahul Kapoor", you: true, time: "01:14:38", change: "↑ 1", cls: "b" },
+        { rank: "03", initials: "NS", name: "Neha Sethi", time: "01:16:22", change: "—", cls: "c" },
+        { rank: "04", initials: "VK", name: "Vikram Khanna", time: "01:19:41", change: "↓ 1", cls: "d", down: true },
+        { rank: "05", initials: "PS", name: "Priya Shah", time: "01:20:17", change: "↑ 3", cls: "c" },
+        { rank: "06", initials: "AD", name: "Aman Desai", time: "01:22:05", change: "—", cls: "a" },
+        { rank: "07", initials: "SI", name: "Sara Iqbal", time: "01:24:31", change: "↑ 1", cls: "b" },
+        { rank: "08", initials: "RD", name: "Rohan Das", time: "01:27:49", change: "↓ 2", cls: "d", down: true }
+      ],
+      station: [
+        { rank: "01", initials: "NS", name: "Neha Sethi", time: "03:42", change: "↑ 1", cls: "c" },
+        { rank: "02", initials: "AM", name: "Arjun Mehta", time: "03:51", change: "—", cls: "a" },
+        { rank: "03", initials: "RK", name: "Rahul Kapoor", you: true, time: "04:02", change: "↑ 2", cls: "b" },
+        { rank: "04", initials: "VK", name: "Vikram Khanna", time: "04:18", change: "↓ 1", cls: "d", down: true },
+        { rank: "05", initials: "PS", name: "Priya Shah", time: "04:23", change: "↑ 3", cls: "c" },
+        { rank: "06", initials: "AD", name: "Aman Desai", time: "04:31", change: "—", cls: "a" },
+        { rank: "07", initials: "SI", name: "Sara Iqbal", time: "04:38", change: "↑ 1", cls: "b" },
+        { rank: "08", initials: "RD", name: "Rohan Das", time: "04:45", change: "↓ 2", cls: "d", down: true }
+      ]
+    };
+    const boardRows = document.getElementById("boardRows");
+    function renderBoard(type) {
+      boardRows.innerHTML = boardData[type].slice(0, 4).map(row => `<tr><td class="rank ${row.rank === "01" ? "top" : ""}">${row.rank}</td><td><div class="competitor"><span class="mini-avatar ${row.cls}">${row.initials}</span><span style="min-width:0"><span class="competitor-name">${row.name}</span>${row.you ? '<span class="you">YOU</span>' : ""}</span></div></td><td class="board-time">${row.time}</td><td class="change ${row.down ? "down" : ""}">${row.change}</td></tr>`).join("");
+      document.getElementById("scoreHeading").textContent = type === "overall" ? "BEST TIME" : "WALL BALLS";
+    }
+    renderBoard("overall");
+    const supabaseUrl = String(window.HYPE_SUPABASE_URL || "").trim();
+    const supabaseAnonKey = String(window.HYPE_SUPABASE_ANON_KEY || "").trim();
+    const supabaseConfigured = /^https?:\/\/.+/.test(supabaseUrl) && !supabaseUrl.includes("YOUR_") && !!supabaseAnonKey && !supabaseAnonKey.startsWith("YOUR_");
+    const supabaseClient = window.supabase?.createClient && supabaseConfigured
+      ? window.supabase.createClient(supabaseUrl, supabaseAnonKey)
+      : null;
+    const sharedProfileToken = new URLSearchParams(window.location.search).get("share");
+    let accounts = [];
+    let currentAccount = null;
+    let authMode = "login";
+    const authError = document.getElementById("authError");
+    function showAuthMessage(message, success = false) {
+      authError.textContent = message;
+      authError.classList.toggle("auth-success", success);
+    }
+    function normalizeProfile(profile) {
+      return { ...profile, fullName: profile.full_name, createdAt: profile.created_at, shareToken: profile.share_token, avatarUrl: profile.avatar_url || "", races: [], earnedBadges: [] };
+    }
+    function safeText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character]);
+    }
+    function initialsFor(name) {
+      return String(name || "?").trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase() || "?";
+    }
+    function setAvatarContent(element, name, photoUrl) {
+      element.querySelector(".avatar-initials").textContent = initialsFor(name);
+      const image = element.querySelector("img");
+      image.hidden = true;
+      image.removeAttribute("src");
+      image.onerror = () => { image.hidden = true; image.removeAttribute("src"); };
+      if (!photoUrl) return;
+      try {
+        const url = new URL(String(photoUrl), window.location.href);
+        if (url.protocol !== "https:") return;
+        image.src = url.href;
+        image.hidden = false;
+      } catch { image.hidden = true; }
+    }
+    function formatDate(date) {
+      if (!date) return "Date not set";
+      const parsed = new Date(`${date}T00:00:00`);
+      return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    }
+    function timeInSeconds(value) {
+      const parts = String(value || "").split(":").map(Number);
+      return parts.length === 3 && parts.every(Number.isFinite) ? parts[0] * 3600 + parts[1] * 60 + parts[2] : Infinity;
+    }
+    function updateEarnedBadges(account) {
+      const verified = (account.races || []).filter(race => race.status === "verified");
+      const cities = new Set(verified.map(race => String(race.city || "").trim().toLowerCase()).filter(Boolean));
+      const divisions = new Set(verified.map(race => String(race.division || "").trim().toLowerCase()).filter(Boolean));
+      const doubles = verified.filter(race => /double/i.test(race.division)).length;
+      const earned = [];
+      if (verified.length) earned.push("first");
+      if (verified.some(race => timeInSeconds(race.time) < 75 * 60)) earned.push("sub75");
+      if (verified.some(race => timeInSeconds(race.time) < 65 * 60)) earned.push("sub65");
+      if (divisions.size >= 2) earned.push("division");
+      if (doubles >= 1) earned.push("duo");
+      if (doubles >= 2) earned.push("doubleDown");
+      if (cities.size >= 2) earned.push("city");
+      if (cities.size >= 3) earned.push("cityHopper");
+      if (verified.length >= 3) earned.push("streak");
+      if (verified.length >= 5) earned.push("five");
+      if (verified.length >= 10) earned.push("ten");
+      if (verified.some(race => {
+        const raceDate = new Date(`${race.date}T00:00:00`);
+        return !Number.isNaN(raceDate.getTime()) && [0, 6].includes(raceDate.getDay());
+      })) earned.push("weekend");
+      account.earnedBadges = earned;
+      return earned;
+    }
+    function makeRaceRow(race) {
+      const row = document.createElement("div");
+      row.className = "race-row";
+      const details = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "race-name";
+      name.textContent = race.race || "Race result";
+      const meta = document.createElement("div");
+      meta.className = "race-meta";
+      meta.textContent = `${race.division || "Division not set"} · ${race.city || "City not set"} · ${formatDate(race.date)}`;
+      details.append(name, meta);
+      const time = document.createElement("div");
+      time.className = "race-value";
+      time.append(document.createTextNode(race.time || "--:--:--"));
+      const timeLabel = document.createElement("small");
+      timeLabel.textContent = race.status === "verified" ? "VERIFIED FINISH" : "PENDING VERIFICATION";
+      time.append(timeLabel);
+      const placement = document.createElement("div");
+      placement.className = "race-value";
+      placement.textContent = race.placement || "";
+      const status = document.createElement("div");
+      status.className = `race-status${race.status === "pending" ? " pending" : race.status === "rejected" ? " pending" : ""}`;
+      status.textContent = String(race.status || "pending").toUpperCase();
+      row.append(details, time, placement, status);
+      return row;
+    }
+    function renderNextCheckpoint(races, verified, earned) {
+      const pending = races.some(race => race.status === "pending");
+      const rejected = races.some(race => race.status === "rejected");
+      const totalBadges = Object.keys(badges).length;
+      let eyebrow = "YOUR NEXT CHECKPOINT";
+      let title = "First finish. First badge.";
+      let copy = "Log your race result to start a verified record and unlock the First Finish badge.";
+      let progressLabel = "0 / 1 VERIFIED FINISH";
+      let progress = 0;
+
+      if (!verified.length && pending) {
+        eyebrow = "IN REVIEW";
+        title = "Your first finish is in the verification queue.";
+        copy = "We will add your verified stats and First Finish badge when the result is confirmed.";
+        progressLabel = "SUBMITTED · AWAITING REVIEW";
+        progress = 65;
+      } else if (!verified.length && rejected) {
+        eyebrow = "NEXT STEP";
+        title = "Ready to submit a corrected result?";
+        copy = "Your last result was not verified. Check the details and log the official finish again.";
+        progressLabel = "REVIEW YOUR SUBMISSION";
+      } else if (verified.length && earned.length >= totalBadges) {
+        eyebrow = "WALL COMPLETE";
+        title = "Twelve badges. One serious season.";
+        copy = "Your wall is complete. Keep racing to improve your personal best and crew standing.";
+        progressLabel = `${earned.length} / ${totalBadges} BADGES`;
+        progress = 100;
+      } else if (verified.length) {
+        eyebrow = "NEXT CHECKPOINT";
+        title = `${earned.length} ${earned.length === 1 ? "badge" : "badges"} earned. Keep building.`;
+        copy = `${verified.length} verified ${verified.length === 1 ? "finish" : "finishes"} on your record. Log another race to unlock your next milestone.`;
+        progressLabel = `${earned.length} / ${totalBadges} BADGES`;
+        progress = Math.round((earned.length / totalBadges) * 100);
+      }
+
+      document.getElementById("nextEyebrow").textContent = eyebrow;
+      document.getElementById("nextTitle").textContent = title;
+      document.getElementById("nextCopy").textContent = copy;
+      document.getElementById("nextProgressLabel").textContent = progressLabel;
+      document.getElementById("nextProgressValue").textContent = `${progress}%`;
+      document.getElementById("nextProgressFill").style.width = `${progress}%`;
+      document.getElementById("nextProgress").setAttribute("aria-valuenow", String(progress));
+    }
+    function renderAthleteDashboard(account) {
+      const races = account.races || [];
+      const verified = races.filter(race => race.status === "verified");
+      const earned = updateEarnedBadges(account);
+      const cities = new Set(verified.map(race => String(race.city || "").trim()).filter(Boolean));
+      const firstName = String(account.fullName || "athlete").trim().split(/\s+/)[0];
+      document.getElementById("athleteName").textContent = account.fullName;
+      setAvatarContent(document.getElementById("athleteInitials"), account.fullName, account.avatarUrl);
+      setAvatarContent(document.getElementById("profileButton"), account.fullName, account.avatarUrl);
+      document.getElementById("profileButton").setAttribute("aria-label", `View ${account.fullName}'s profile`);
+      document.getElementById("athleteMeta").textContent = [account.crew, account.division].filter(Boolean).join(" · ") || "Independent athlete";
+      document.getElementById("athleteEyebrow").textContent = `Athlete profile / ${account.city || "City not set"}`;
+      document.getElementById("dashboardIntroCopy").textContent = `Welcome back, ${firstName}. Every verified finish adds to your story.`;
+      renderNextCheckpoint(races, verified, earned);
+      document.getElementById("verifiedRaceCount").textContent = String(verified.length).padStart(2, "0");
+      document.getElementById("cityCount").textContent = `${cities.size} ${cities.size === 1 ? "CITY" : "CITIES"}`;
+      document.getElementById("badgeCount").textContent = `${earned.length} / ${Object.keys(badges).length}`;
+      document.getElementById("badgeWallCount").textContent = `${String(earned.length).padStart(2, "0")} / ${String(Object.keys(badges).length).padStart(2, "0")}`;
+      document.getElementById("crewRankValue").textContent = "—";
+      document.getElementById("crewRankDetail").textContent = verified.length ? "CREW STANDINGS NOT CONNECTED" : "RANK AFTER FIRST RACE";
+      const bestRace = verified.slice().sort((first, second) => timeInSeconds(first.time) - timeInSeconds(second.time))[0];
+      document.getElementById("pbTime").textContent = bestRace?.time || "—";
+      document.getElementById("pbRace").textContent = bestRace ? `${bestRace.race} · ${bestRace.division}` : "No verified race yet";
+      document.querySelector(".pb-stamp").hidden = !bestRace;
+      renderBadgeWall(earned);
+      document.querySelector('[data-filter="all"]').textContent = `All ${String(Object.keys(badges).length).padStart(2, "0")}`;
+      document.querySelector('[data-filter="earned"]').textContent = `Earned ${String(earned.length).padStart(2, "0")}`;
+      document.querySelector('[data-filter="locked"]').textContent = `Locked ${String(Object.keys(badges).length - earned.length).padStart(2, "0")}`;
+      document.getElementById("emptyBadgeState").hidden = earned.length > 0;
+      document.querySelector('[data-filter="all"]').click();
+      const raceRows = document.getElementById("raceRows");
+      raceRows.replaceChildren(...races.slice().sort((first, second) => String(second.date).localeCompare(String(first.date))).map(makeRaceRow));
+      document.getElementById("raceLogCount").textContent = `${String(verified.length).padStart(2, "0")} VERIFIED`;
+      document.getElementById("emptyRaceState").hidden = races.length > 0;
+      const boardSub = document.querySelector(".board-sub");
+      boardSub.textContent = `${account.crew || "HYPE community"} · ${account.division || "All divisions"} · SAMPLE RANKS`;
+      document.querySelector(".crew-note-name").textContent = account.crew || "Independent athlete";
+      document.querySelector(".crew-score").innerHTML = `—<small>UNRANKED</small>`;
+    }
+    function appendAdminCell(row, value, className = "") {
+      const cell = document.createElement("td");
+      cell.textContent = value || "—";
+      if (className) cell.className = className;
+      row.append(cell);
+      return cell;
+    }
+    function renderAdminDashboard() {
+      accounts.forEach(updateEarnedBadges);
+      const athletes = accounts.filter(account => account.role === "athlete");
+      const raceRecords = accounts.flatMap(account => (account.races || []).map(race => ({ account, race })));
+      const pendingCount = raceRecords.filter(item => item.race.status === "pending").length;
+      document.getElementById("adminTotalProfiles").textContent = accounts.length;
+      document.getElementById("adminAthleteCount").textContent = athletes.length;
+      document.getElementById("adminAdminCount").textContent = accounts.filter(account => account.role === "admin").length;
+      document.getElementById("adminPendingCount").textContent = pendingCount;
+      const members = document.getElementById("adminMemberRows");
+      members.replaceChildren();
+      accounts.slice().sort((first, second) => String(second.createdAt).localeCompare(String(first.createdAt))).forEach(account => {
+        const row = document.createElement("tr");
+        appendAdminCell(row, account.fullName);
+        appendAdminCell(row, account.email);
+        appendAdminCell(row, String(account.role).toUpperCase(), "admin-role");
+        appendAdminCell(row, account.city);
+        appendAdminCell(row, account.crew);
+        appendAdminCell(row, String((account.races || []).length));
+        appendAdminCell(row, String((account.earnedBadges || []).length));
+        appendAdminCell(row, formatDate(String(account.createdAt || "").slice(0, 10)));
+        const actionCell = document.createElement("td");
+        const view = document.createElement("button");
+        view.type = "button";
+        view.className = "text-link";
+        view.dataset.adminUser = account.email;
+        view.textContent = "VIEW";
+        actionCell.append(view);
+        row.append(actionCell);
+        members.append(row);
+      });
+      document.getElementById("adminMemberEmpty").hidden = accounts.length > 0;
+      const raceRows = document.getElementById("adminRaceRows");
+      raceRows.replaceChildren();
+      raceRecords.slice().sort((first, second) => String(second.race.date).localeCompare(String(first.race.date))).forEach(({ account, race }) => {
+        const row = document.createElement("tr");
+        appendAdminCell(row, account.fullName);
+        appendAdminCell(row, race.race);
+        appendAdminCell(row, race.city);
+        appendAdminCell(row, race.division);
+        appendAdminCell(row, race.time);
+        appendAdminCell(row, String(race.status || "pending").toUpperCase(), `admin-status${race.status === "pending" ? " pending" : ""}`);
+        const actionCell = document.createElement("td");
+        if (race.status === "pending") {
+          ["verified", "rejected"].forEach(status => {
+            const action = document.createElement("button");
+            action.type = "button";
+            action.className = `button admin-action${status === "verified" ? " primary" : ""}`;
+            action.dataset.reviewRace = race.id;
+            action.dataset.reviewRace = race.id;
+            action.dataset.reviewStatus = status;
+            action.textContent = status === "verified" ? "VERIFY" : "REJECT";
+            actionCell.append(action);
+          });
+        } else {
+          actionCell.textContent = "—";
+        }
+        row.append(actionCell);
+        raceRows.append(row);
+      });
+      document.getElementById("adminRaceEmpty").hidden = raceRecords.length > 0;
+    }
+    function setAuthenticated(account) {
+      currentAccount = account;
+      document.getElementById("authView").hidden = true;
+      document.getElementById("appHeader").hidden = false;
+      const isAdmin = account.role === "admin";
+      document.getElementById("mainNav").hidden = isAdmin;
+      document.getElementById("headerRole").textContent = isAdmin ? "ADMIN / SECURE BACKEND" : "ATHLETE PROFILE";
+      setAvatarContent(document.getElementById("profileButton"), account.fullName, account.avatarUrl);
+      document.getElementById("profileButton").setAttribute("aria-label", `View ${account.fullName}'s profile`);
+      document.getElementById("athleteDashboard").hidden = isAdmin;
+      document.getElementById("adminDashboard").hidden = !isAdmin;
+      if (isAdmin) renderAdminDashboard();
+      else renderAthleteDashboard(account);
+      window.scrollTo(0, 0);
+    }
+    async function loadAdminDashboard() {
+      const [{ data: profiles, error: profilesError }, { data: races, error: racesError }] = await Promise.all([
+        supabaseClient.from("profiles").select("*"),
+        supabaseClient.from("races").select("*").order("date", { ascending: false })
+      ]);
+      if (profilesError || racesError) throw profilesError || racesError;
+      accounts = profiles.map(normalizeProfile);
+      races.forEach(race => accounts.find(account => account.id === race.user_id)?.races.push(race));
+      renderAdminDashboard();
+    }
+    async function loadAuthenticatedProfile(user) {
+      if (!supabaseClient || !user) return;
+      const { data: profile, error } = await supabaseClient.from("profiles").select("*").eq("id", user.id).single();
+      if (error) { showAuthMessage(`Could not load profile: ${error.message}`); return; }
+      const avatarUrl = user.user_metadata?.picture || user.user_metadata?.avatar_url || "";
+      currentAccount = normalizeProfile(profile);
+      if (currentAccount.role === "admin") {
+        try { await loadAdminDashboard(); }
+        catch (loadError) { showAuthMessage(`Could not load admin data: ${loadError.message}`); return; }
+        currentAccount = accounts.find(account => account.id === user.id) || currentAccount;
+      } else {
+        const { data: races, error: racesError } = await supabaseClient.from("races").select("*").eq("user_id", user.id).order("date", { ascending: false });
+        if (racesError) { showAuthMessage(`Could not load race records: ${racesError.message}`); return; }
+        currentAccount.races = races;
+      }
+      currentAccount.avatarUrl = avatarUrl;
+      setAuthenticated(currentAccount);
+    }
+    function renderSharedProfile(profile) {
+      const races = Array.isArray(profile.verified_races) ? profile.verified_races : [];
+      const account = {
+        fullName: profile.full_name || "HYPE athlete",
+        city: profile.city || "",
+        crew: profile.crew || "",
+        division: profile.division || "",
+        avatarUrl: profile.avatar_url || "",
+        races
+      };
+      const earned = updateEarnedBadges(account);
+      const cities = new Set(races.map(race => String(race.city || "").trim().toLowerCase()).filter(Boolean));
+      const bestRace = races.slice().sort((first, second) => timeInSeconds(first.time) - timeInSeconds(second.time))[0];
+      setAvatarContent(document.getElementById("sharedAvatar"), account.fullName, account.avatarUrl);
+      document.getElementById("sharedName").textContent = account.fullName;
+      document.getElementById("sharedMeta").textContent = [account.crew, account.division, account.city].filter(Boolean).join(" · ") || "Independent athlete";
+      document.getElementById("sharedBadge").innerHTML = races.length ? "● VERIFIED<br>RACE RECORD" : "PUBLIC<br>PROFILE";
+      document.getElementById("sharedRaceCount").textContent = String(races.length).padStart(2, "0");
+      document.getElementById("sharedBestTime").textContent = bestRace?.time || "—";
+      document.getElementById("sharedBestRace").textContent = bestRace ? `${bestRace.race} · ${bestRace.division}` : "NO VERIFIED TIME";
+      document.getElementById("sharedCityCount").textContent = String(cities.size).padStart(2, "0");
+      document.getElementById("sharedBadgeCount").textContent = `${String(earned.length).padStart(2, "0")} / ${String(Object.keys(badges).length).padStart(2, "0")}`;
+      renderBadgeWall(earned, true);
+      document.getElementById("sharedPatchesEmpty").hidden = earned.length > 0;
+      const rows = document.getElementById("sharedRaceRows");
+      rows.replaceChildren(...races.slice().sort((first, second) => String(second.date).localeCompare(String(first.date))).map(makeRaceRow));
+      document.getElementById("sharedRacesEmpty").hidden = races.length > 0;
+      document.getElementById("sharedProfileError").hidden = true;
+      document.getElementById("sharedProfileContent").hidden = false;
+    }
+    async function loadSharedProfile(token) {
+      document.getElementById("authView").hidden = true;
+      document.getElementById("appHeader").hidden = true;
+      document.getElementById("athleteDashboard").hidden = true;
+      document.getElementById("adminDashboard").hidden = true;
+      document.getElementById("sharedProfileView").hidden = false;
+      const errorBox = document.getElementById("sharedProfileError");
+      if (!supabaseClient) { errorBox.textContent = "Shared profiles are unavailable until Supabase is configured."; return; }
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)) {
+        errorBox.textContent = "This share link is invalid.";
+        return;
+      }
+      const { data, error } = await supabaseClient.rpc("get_hype_share_profile", { p_token: token });
+      if (error || !data) { errorBox.textContent = "This shared profile could not be found."; return; }
+      renderSharedProfile(data);
+    }
+    function showAuthView() {
+      currentAccount = null;
+      document.getElementById("authView").hidden = false;
+      document.getElementById("appHeader").hidden = true;
+      document.getElementById("athleteDashboard").hidden = true;
+      document.getElementById("adminDashboard").hidden = true;
+      setAuthMode("login");
+    }
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === "signup";
+      const signupFields = document.getElementById("signupFields");
+      signupFields.hidden = !isSignup;
+      signupFields.querySelectorAll("input, select").forEach(input => { input.disabled = !isSignup; });
+      signupFields.querySelector('[name="fullName"]').required = isSignup;
+      document.querySelectorAll("[data-auth-mode]").forEach(button => button.classList.toggle("active", button.dataset.authMode === mode));
+      document.getElementById("authTitle").textContent = isSignup ? "Create your profile" : "Welcome back";
+      document.getElementById("authSubtitle").textContent = isSignup ? "Set up your athlete profile." : "Sign in to your athlete or admin profile.";
+      document.getElementById("authSubmit").textContent = isSignup ? "CREATE PROFILE" : "SIGN IN";
+      showAuthMessage("");
+      document.querySelector('[name="password"]').autocomplete = isSignup ? "new-password" : "current-password";
+    }
+    document.querySelectorAll("[data-auth-mode]").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
+    document.getElementById("authForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      if (!supabaseClient) { showAuthMessage("Add your Supabase project URL and public anon key in supabase-config.js first."); return; }
+      if (window.location.protocol === "file:") { showAuthMessage("Open HYPE from a localhost web server to use authentication."); return; }
+      const values = new FormData(form);
+      const email = String(values.get("email")).trim().toLowerCase();
+      const password = String(values.get("password"));
+      showAuthMessage("");
+      if (authMode === "login") {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) showAuthMessage(error.message);
+      } else {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: {
+            full_name: String(values.get("fullName") || "").trim(),
+            city: String(values.get("city") || "").trim(),
+            crew: String(values.get("crew") || "").trim(),
+            division: String(values.get("division") || "").trim()
+          } }
+        });
+        if (error) showAuthMessage(error.message);
+        else if (!data.session) showAuthMessage("Check your email to confirm your account, then sign in.", true);
+      }
+    });
+    document.getElementById("googleAuthButton").addEventListener("click", async () => {
+      if (!supabaseClient) { showAuthMessage("Add your Supabase project URL and public anon key in supabase-config.js first."); return; }
+      if (window.location.protocol === "file:") { showAuthMessage("Open HYPE from a localhost web server to use Google sign-in."); return; }
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      if (error) showAuthMessage(error.message);
+    });
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      showAuthView();
+      window.scrollTo(0, 0);
+    });
+    document.getElementById("adminRefresh").addEventListener("click", async () => {
+      try { await loadAdminDashboard(); }
+      catch (error) { toast(`REFRESH FAILED: ${error.message}`); }
+    });
+    document.getElementById("nextAction").addEventListener("click", () => document.getElementById("logButton").click());
+    document.getElementById("emptyRaceAction").addEventListener("click", () => document.getElementById("logButton").click());
+    setAuthMode("login");
+    if (sharedProfileToken) {
+      loadSharedProfile(sharedProfileToken);
+    } else {
+      const callbackParams = new URLSearchParams(window.location.search);
+      const callbackError = callbackParams.get("error");
+      if (callbackError) {
+        const description = callbackParams.get("error_description") || callbackError;
+        const message = description.includes("Unable to exchange external code")
+          ? "Google sign-in could not finish. Check that the Google Client ID and Client Secret saved in Supabase belong to the same Web OAuth client, then retry."
+          : `Sign-in failed: ${description}`;
+        showAuthMessage(message);
+        window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
+      }
+      if (supabaseClient) {
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+          if (session?.user) setTimeout(() => loadAuthenticatedProfile(session.user), 0);
+          else if (event === "SIGNED_OUT") showAuthView();
+        });
+        supabaseClient.auth.getSession().then(({ data, error }) => {
+          if (error) showAuthMessage(error.message);
+          else if (data.session?.user) loadAuthenticatedProfile(data.session.user);
+        });
+      }
+    }
+    let toastTimer;
+    let modalTrigger;
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+    function openModal(content) {
+      const modal = document.getElementById("modalContent");
+      modalTrigger = document.activeElement;
+      modal.classList.remove("modal-board");
+      modal.innerHTML = '<button class="modal-close" aria-label="Close dialog">×</button>' + content;
+      document.getElementById("modalBackdrop").classList.add("open");
+      modal.querySelector(".modal-close").focus();
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      if (modalTrigger && modalTrigger.isConnected) modalTrigger.focus();
+    }
+    function openShareDialog(title, url, preserveFocus = false) {
+      const returnTo = preserveFocus ? modalTrigger : null;
+      openModal(`<div class="eyebrow">YOUR PROOF, YOUR PROFILE</div><h2 id="modalTitle" style="margin-top:13px">${safeText(title)}</h2><p>Share verified race proof with your crew.</p><div class="share-link">${safeText(url)}</div><button class="button primary" id="copyLink" data-copy="${safeText(url)}">COPY LINK</button>`);
+      if (returnTo) modalTrigger = returnTo;
+    }
+    function shareUrlFor(account) {
+      if (!account?.shareToken) return null;
+      const url = new URL(window.location.pathname, window.location.origin);
+      url.searchParams.set("share", account.shareToken);
+      return url.href;
+    }
+    function shareAccount(title, preserveFocus = false) {
+      const url = shareUrlFor(currentAccount);
+      if (!url) { toast("SHARING SETUP REQUIRED · APPLY THE UPDATED SUPABASE SCHEMA"); return; }
+      openShareDialog(title, url, preserveFocus);
+    }
+    function openFullBoard(type = "overall") {
+      const heading = type === "overall" ? "BEST TIME" : "WALL BALLS";
+      const rows = boardData[type].map(row => `<tr><td>${row.rank}</td><td>${row.name}${row.you ? " · YOU" : ""}</td><td>${row.time}</td><td>${row.change}</td></tr>`).join("");
+      openModal(`<div class="eyebrow">DELHI HYBRID CLUB · OPEN</div><h2 id="modalTitle" style="margin-top:13px">Full crew board</h2><div class="board-tabs" style="margin-top:15px"><button class="board-tab ${type === "overall" ? "active" : ""}" data-modal-board="overall">OVERALL</button><button class="board-tab ${type === "station" ? "active" : ""}" data-modal-board="station">STATIONS</button></div><table class="full-board-table"><thead><tr><th>#</th><th>ATHLETE</th><th>${heading}</th><th>Δ</th></tr></thead><tbody>${rows}</tbody></table>`);
+      document.getElementById("modalContent").classList.add("modal-board");
+    }
+    document.getElementById("badgeGrid").addEventListener("click", event => {
+      const card = event.target.closest(".patch-card");
+      if (!card) return;
+      const badge = badges[card.dataset.badge];
+      const locked = card.dataset.status === "locked";
+      const status = locked ? badge.status : "EARNED · VERIFIED RESULTS";
+      openModal(`<div class="eyebrow">${status}</div>${renderPatchArt(badge.art)}<h2 id="modalTitle">${safeText(badge.title)}</h2><p>${safeText(badge.description)}</p>${locked ? '<button class="button primary modal-action">GOT IT</button>' : `<button class="button primary share-badge" data-badge="${card.dataset.badge}">SHARE THIS BADGE ↗</button>`}`);
+    });
+    document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll(".filter").forEach(item => item.classList.toggle("active", item === button));
+      document.querySelectorAll(".patch-card").forEach(card => { card.classList.toggle("hidden", button.dataset.filter !== "all" && card.dataset.status !== button.dataset.filter); });
+    }));
+    document.querySelectorAll(".board-tab").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll(".board-tab").forEach(item => item.classList.toggle("active", item === button));
+      renderBoard(button.dataset.board);
+    }));
+    document.querySelectorAll("[data-scroll]").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll(".nav-link").forEach(item => item.classList.toggle("active", item === button));
+      document.getElementById(button.dataset.scroll).scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    document.getElementById("shareButton").addEventListener("click", () => shareAccount("Share your verified wall"));
+    document.getElementById("profileButton").addEventListener("click", () => {
+      if (!currentAccount) return;
+      const role = currentAccount.role === "admin" ? "ADMIN PROFILE" : "ATHLETE PROFILE";
+      openModal(`<div class="eyebrow">${role}</div><h2 id="modalTitle" style="margin-top:13px">${safeText(currentAccount.fullName)}</h2><p>${safeText([currentAccount.crew, currentAccount.division, currentAccount.city].filter(Boolean).join(" · ") || currentAccount.email)}</p>${currentAccount.role === "athlete" ? '<button class="button primary" id="profileShare">SHARE PROFILE ↗</button>' : ""}`);
+    });
+    document.getElementById("logButton").addEventListener("click", () => openModal('<div class="eyebrow">ADD TO YOUR RECORD</div><h2 id="modalTitle" style="margin-top:13px">Log a finish</h2><p>Your result will appear as pending until it is matched against official event data.</p><form id="finishForm"><div class="form-grid"><label class="form-field wide">RACE NAME<input name="race" required maxlength="60" placeholder="e.g. HYROX Delhi"></label><label class="form-field">CITY<select name="city" required><option value="">Select city</option><option>Delhi</option><option>Mumbai</option><option>Bengaluru</option><option>Other</option></select></label><label class="form-field">DIVISION<input name="division" required maxlength="30" placeholder="Open Men"></label><label class="form-field">RACE DATE<input name="date" type="date" required></label><label class="form-field">FINISH TIME<input name="time" required pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" placeholder="hh:mm:ss" title="Enter time as hh:mm:ss"></label></div><button class="button primary" type="submit">SUBMIT FOR VERIFICATION</button></form>'));
+    document.getElementById("fullBoardButton").addEventListener("click", () => openFullBoard());
+    document.getElementById("fullBoardLink")?.addEventListener("click", event => { event.preventDefault(); openFullBoard(); });
+    document.getElementById("modalBackdrop").addEventListener("click", event => { if (event.target.id === "modalBackdrop") closeModal(); });
+    document.addEventListener("click", async event => {
+      const reviewButton = event.target.closest("[data-review-race]");
+      if (reviewButton) {
+        const { error } = await supabaseClient.from("races").update({ status: reviewButton.dataset.reviewStatus }).eq("id", reviewButton.dataset.reviewRace).eq("status", "pending");
+        if (error) { toast(`UPDATE FAILED: ${error.message}`); return; }
+        await loadAdminDashboard();
+        toast(reviewButton.dataset.reviewStatus === "verified" ? "RESULT VERIFIED" : "RESULT REJECTED");
+        return;
+      }
+      const profileButton = event.target.closest("[data-admin-user]");
+      if (profileButton) {
+        const account = accounts.find(item => item.email === profileButton.dataset.adminUser);
+        if (account) {
+          const races = account.races || [];
+          const badgeNames = (account.earnedBadges || []).map(id => badges[id]?.title).filter(Boolean).join(", ") || "None earned";
+          openModal(`<div class="eyebrow">${safeText(String(account.role).toUpperCase())} PROFILE</div><h2 id="modalTitle" style="margin-top:13px">${safeText(account.fullName)}</h2><p>${safeText(account.email)}</p><p>${safeText([account.city, account.crew, account.division].filter(Boolean).join(" · ") || "Profile details not set")}</p><p>Race submissions: ${races.length}<br>Verified finishes: ${races.filter(race => race.status === "verified").length}<br>Badges earned: ${safeText(badgeNames)}</p>`);
+        }
+        return;
+      }
+      const modalBoard = event.target.closest("[data-modal-board]");
+      if (modalBoard) { openFullBoard(modalBoard.dataset.modalBoard); return; }
+      if (event.target.closest(".modal-close") || event.target.closest(".modal-action")) closeModal();
+      const shareBadge = event.target.closest(".share-badge");
+      if (shareBadge) {
+        const badge = badges[shareBadge.dataset.badge];
+        shareAccount(`Share ${badge.title}`, true);
+      }
+      if (event.target.id === "profileShare") shareAccount("Share your profile", true);
+      if (event.target.id === "copyLink") {
+        const link = event.target.dataset.copy;
+        try { await navigator.clipboard.writeText(link); toast("LINK COPIED"); }
+        catch { toast(link.replace("https://", "")); }
+        closeModal();
+      }
+    });
+    document.addEventListener("submit", async event => {
+      if (event.target.id !== "finishForm") return;
+      event.preventDefault();
+      if (!currentAccount || currentAccount.role !== "athlete") return;
+      const values = new FormData(event.target);
+      const { data: race, error } = await supabaseClient.from("races").insert({
+        user_id: currentAccount.id,
+        race: String(values.get("race")).trim(),
+        city: String(values.get("city")).trim(),
+        division: String(values.get("division")).trim(),
+        date: String(values.get("date")),
+        time: String(values.get("time")),
+        status: "pending"
+      }).select().single();
+      if (error) { toast(`SUBMISSION FAILED: ${error.message}`); return; }
+      currentAccount.races.unshift(race);
+      renderAthleteDashboard(currentAccount);
+      closeModal();
+      toast("FINISH SUBMITTED FOR VERIFICATION");
+      document.getElementById("race-log").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
+  </script>
+</body>
+</html>
