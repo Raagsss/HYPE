@@ -254,8 +254,14 @@ export async function exportAthleteCardPng(
   ctx.fillText(igHandle ? `IG @${igHandle}` : safeHandle, 324, y(236));
 
   ctx.fillStyle = theme.canvasInk;
-  ctx.font = '900 66px "Archivo", sans-serif';
-  ctx.fillText(displayName.toUpperCase().slice(0, 16), 324, y(318));
+  const upperName = displayName.toUpperCase().slice(0, 24);
+  let nameFontPx = 54;
+  ctx.font = `900 ${nameFontPx}px "Archivo", sans-serif`;
+  while (nameFontPx > 32 && ctx.measureText(upperName).width > 648) {
+    nameFontPx -= 2;
+    ctx.font = `900 ${nameFontPx}px "Archivo", sans-serif`;
+  }
+  ctx.fillText(upperName, 324, y(316));
 
   ctx.fillStyle = theme.canvasMuted;
   ctx.font = '500 25px "Plus Jakarta Sans", sans-serif';

@@ -267,68 +267,79 @@ export function AthleteCard({
         </div>
 
         {/* Athlete Portrait + Hero Name Lockup */}
-        <div className="relative mt-4 sm:mt-5 flex items-center gap-3.5 sm:gap-5">
-          <div
-            className="relative flex h-16 w-16 sm:h-[76px] sm:w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[2px] border-2 font-display text-xl sm:text-2xl font-black shadow-lg"
-            style={{
-              borderColor: accentBarColor,
-              backgroundColor: isLight ? '#111111' : '#111111',
-              color: '#FFFFFF',
-            }}
-          >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={`${safeName} avatar`}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span>{initialsFor(safeName)}</span>
-            )}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-              <span
-                className="truncate font-mono-tabular text-xs font-bold tracking-wide"
-                style={{ color: theme.accentColor }}
+        {(() => {
+          const maxWordLen = Math.max(...safeName.split(/\s+/).map((w) => w.length), 0);
+          const nameSizeClass =
+            maxWordLen >= 13 || safeName.length > 20
+              ? 'text-[clamp(0.92rem,2.7vw,1.18rem)]'
+              : maxWordLen >= 9 || safeName.length > 14
+                ? 'text-[clamp(0.98rem,3.1vw,1.3rem)]'
+                : 'text-[clamp(1.08rem,3.5vw,1.48rem)]';
+          return (
+            <div className="relative mt-4 sm:mt-5 flex items-center gap-3 sm:gap-4">
+              <div
+                className="relative flex h-14 w-14 sm:h-[68px] sm:w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-[2px] border-2 font-display text-lg sm:text-xl font-black shadow-lg"
+                style={{
+                  borderColor: accentBarColor,
+                  backgroundColor: '#111111',
+                  color: '#FFFFFF',
+                }}
               >
-                {safeHandle}
-              </span>
-              {verifiedRaces.length > 0 && (
-                <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                    isLight ? 'text-black' : 'text-emerald-400'
-                  }`}
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={`${safeName} avatar`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{initialsFor(safeName)}</span>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span
+                    className="truncate font-mono-tabular text-[11px] sm:text-xs font-bold tracking-wide"
+                    style={{ color: theme.accentColor }}
+                  >
+                    {safeHandle}
+                  </span>
+                  {verifiedRaces.length > 0 && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                        isLight ? 'text-black' : 'text-emerald-400'
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Verified
+                    </span>
+                  )}
+                  {typeof streak === 'number' && streak > 0 && (
+                    <span
+                      className={`inline-flex items-center gap-0.5 font-mono-tabular text-[11px] font-bold ${
+                        isLight ? 'text-black' : 'text-[#FFE100]'
+                      }`}
+                    >
+                      <Flame className="h-3 w-3" />
+                      {streak}d
+                    </span>
+                  )}
+                </div>
+
+                <h3
+                  className={`mt-1 font-display ${nameSizeClass} font-black uppercase leading-[1.06] tracking-[-0.02em] ${theme.textPrimary}`}
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Verified
-                </span>
-              )}
-              {typeof streak === 'number' && streak > 0 && (
-                <span
-                  className={`inline-flex items-center gap-0.5 font-mono-tabular text-[11px] font-bold ${
-                    isLight ? 'text-black' : 'text-[#FFE100]'
-                  }`}
-                >
-                  <Flame className="h-3 w-3" />
-                  {streak}d
-                </span>
-              )}
+                  {safeName}
+                </h3>
+
+                <p className={`mt-1 text-[11px] font-medium leading-snug sm:text-xs ${theme.textMuted}`}>
+                  {metaParts.join(' · ')}
+                </p>
+              </div>
             </div>
-
-            <h3
-              className={`mt-1 break-words font-display text-[clamp(1.35rem,5.8vw,2.15rem)] font-black uppercase leading-[0.98] tracking-[-0.025em] ${theme.textPrimary}`}
-            >
-              {safeName}
-            </h3>
-
-            <p className={`mt-1.5 text-[11px] font-medium leading-snug sm:text-xs ${theme.textMuted}`}>
-              {metaParts.join(' · ')}
-            </p>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* Tagline */}
         {tagline && (
@@ -339,7 +350,7 @@ export function AthleteCard({
 
         {/* Signature Stadium Timing Board */}
         <div
-          className={`relative mt-5 overflow-hidden rounded-[2px] border p-4 sm:p-5 ${
+          className={`relative mt-5 overflow-hidden rounded-[2px] border p-3.5 sm:p-4 ${
             isLight
               ? 'border-black/25 bg-[#070707] text-white'
               : 'border-white/15 bg-[#050505]/90 text-white'
@@ -352,27 +363,27 @@ export function AthleteCard({
             style={{
               background:
                 theme.id === 'copper'
-                  ? 'linear-gradient(90deg, #EAB308, transparent 85%)'
+                  ? 'linear-gradient(90deg, #F59E0B, transparent 85%)'
                   : theme.id === 'cobalt'
-                    ? 'linear-gradient(90deg, #FFFFFF, transparent 85%)'
+                    ? 'linear-gradient(90deg, #E0F2FE, transparent 85%)'
                     : 'linear-gradient(90deg, #FFE100, transparent 85%)',
             }}
           />
 
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span className="shrink-0 font-mono-tabular text-[10px] font-semibold tracking-[0.12em] text-[#9CA3AF]">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <span className="shrink-0 font-mono-tabular text-[10px] font-semibold tracking-[0.1em] text-[#9CA3AF]">
               PERSONAL BEST · VERIFIED
             </span>
             <span
-              className="min-w-0 max-w-full truncate font-mono-tabular text-[10px] font-bold tracking-[0.1em]"
-              style={{ color: theme.id === 'copper' ? '#EAB308' : '#FFE100' }}
+              className="min-w-0 max-w-full truncate font-mono-tabular text-[10px] font-bold tracking-[0.08em]"
+              style={{ color: theme.id === 'copper' ? '#F59E0B' : theme.id === 'cobalt' ? '#E0F2FE' : '#FFE100' }}
             >
               {bestRace ? bestRace.race.toUpperCase() : 'AWAITING FIRST FINISH'}
             </span>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <div className="font-mono-tabular text-[clamp(1.75rem,7.8vw,2.65rem)] font-bold leading-none tracking-[-0.03em] text-white">
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5">
+            <div className="font-mono-tabular text-[clamp(1.35rem,5.2vw,2.05rem)] font-bold leading-none tracking-[-0.025em] text-white whitespace-nowrap">
               {bestRace?.time || '--:--:--'}
             </div>
             <div className="text-left sm:text-right">
