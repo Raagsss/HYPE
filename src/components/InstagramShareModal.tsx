@@ -15,6 +15,7 @@ import type { AthleteAccount, EngagementSummary } from '../types';
 import { BADGE_DEFINITIONS, getBestVerifiedRace, slugifyShortSlug } from '../lib/badges';
 import { exportAthleteCardPng } from '../lib/cardExport';
 import { getOrCreateOwnerKey } from '../lib/storage';
+import { checkSlugAvailabilityInSupabase } from '../lib/supabaseSync';
 
 interface InstagramShareModalProps {
   open: boolean;
@@ -67,17 +68,28 @@ export function InstagramShareModal({
     const timer = window.setTimeout(async () => {
       setCheckStatus({ state: 'checking', message: 'Checking…' });
       try {
-        const ownerKey = getOrCreateOwnerKey(account.id);
-        const res = await fetch(
-          `/api/profiles/check/${encodeURIComponent(cleaned)}?ownerKey=${encodeURIComponent(ownerKey)}`
-        );
-        if (!res.ok) throw new Error('check failed');
-        const data = (await res.json()) as {
+        let data: {
           valid: boolean;
           available: boolean;
           ownedByYou?: boolean;
           reason?: string;
-        };
+        } | null = null;
+        if (!account.isGuest) {
+          data = await checkSlugAvailabilityInSupabase(cleaned, activeSlug);
+        }
+        if (!data) {
+          const ownerKey = getOrCreateOwnerKey(account.id);
+          const res = await fetch(
+            `/api/profiles/check/${encodeURIComponent(cleaned)}?ownerKey=${encodeURIComponent(ownerKey)}`
+          );
+          if (!res.ok) throw new Error('check failed');
+          data = (await res.json()) as {
+            valid: boolean;
+            available: boolean;
+            ownedByYou?: boolean;
+            reason?: string;
+          };
+        }
         if (!data.valid) {
           setCheckStatus({ state: 'invalid', message: data.reason || 'Invalid handle.' });
         } else if (data.ownedByYou) {
@@ -92,7 +104,7 @@ export function InstagramShareModal({
       }
     }, 280);
     return () => window.clearTimeout(timer);
-  }, [draftSlug, open, account.id]);
+  }, [draftSlug, open, account.id, account.isGuest, activeSlug]);
 
   if (!open) return null;
 

@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowRight, Camera, Instagram, Menu, ShieldCheck, Trophy, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowRight, Camera, ExternalLink, Instagram, Menu, ShieldCheck, Trophy, X } from 'lucide-react';
 import type { CardThemeId } from '../types';
 import { CARD_THEMES, BADGE_DEFINITIONS, slugifyHandle } from '../lib/badges';
 import { ARENA_IMAGES } from '../lib/images';
@@ -65,9 +65,17 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleExternalUrl, setGoogleExternalUrl] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(
     initialError ? { text: initialError, ok: false } : null
   );
+
+  useEffect(() => {
+    if (initialError) {
+      setFeedback({ text: initialError, ok: false });
+    }
+  }, [initialError]);
 
   const liveHandle = slugifyHandle(fullName || 'athlete');
 
@@ -156,6 +164,7 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
 
   async function handleGoogleAuth() {
     setFeedback(null);
+    setGoogleExternalUrl(null);
     if (!supabase || !isSupabaseConfigured) {
       setFeedback({
         text: 'Google sign-in is temporarily unavailable. You can continue with Instant Pass below.',
@@ -163,14 +172,44 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
       });
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}${window.location.pathname}`,
-      },
-    });
-    if (error) {
-      setFeedback({ text: error.message, ok: false });
+
+    const redirectTo = `${window.location.origin}/`;
+    const isInsideIframe = (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+
+    setGoogleLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: isInsideIframe,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error) {
+        setFeedback({ text: error.message, ok: false });
+        return;
+      }
+      if (isInsideIframe && data?.url) {
+        setGoogleExternalUrl(data.url);
+        setFeedback({
+          text: 'Google blocks sign-in inside preview frames. Tap "Open Google Sign-In" below to continue in a new tab.',
+          ok: true,
+        });
+      }
+    } catch {
+      setFeedback({
+        text: 'Could not start Google sign-in. Please open the app in a full browser tab and try again.',
+        ok: false,
+      });
+    } finally {
+      setGoogleLoading(false);
     }
   }
 
@@ -362,7 +401,7 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
                 5 Finishes
               </div>
               <div className="mt-0.5 text-[11px] leading-snug text-[#A3A3A3] sm:text-xs">
-                Pro Yellow to White Bib
+                Arena Night to Carbon
               </div>
             </div>
             <div className="min-w-0">
@@ -569,10 +608,14 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
                         : 'border-[#2A2A2A] bg-[#0B0B0B] text-[#CCCCCC] hover:border-white'
                     }`}
                   >
-                    <span
-                      className="h-3 w-3 rounded-[1px] border border-black/30"
-                      style={{ backgroundColor: id === 'obsidian' ? '#080808' : t.canvasBgStart }}
-                    />
+                    <span className="relative h-4 w-4 shrink-0 overflow-hidden rounded-[1px] border border-black/30">
+                      <img
+                        src={ARENA_IMAGES[t.bgImageKey]}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-full w-full object-cover"
+                      />
+                    </span>
                     {t.name}
                   </button>
                 );
@@ -645,7 +688,8 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
               <button
                 type="button"
                 onClick={handleGoogleAuth}
-                className="mt-5 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[2px] bg-white px-4 py-3 text-sm font-bold text-black transition-colors hover:bg-[#E5E5E5] cursor-pointer"
+                disabled={googleLoading}
+                className="mt-5 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[2px] bg-white px-4 py-3 text-sm font-bold text-black transition-colors hover:bg-[#E5E5E5] disabled:opacity-60 cursor-pointer"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -665,8 +709,20 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
                     d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
                   />
                 </svg>
-                Continue with Google
+                {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
               </button>
+
+              {googleExternalUrl && (
+                <a
+                  href={googleExternalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[2px] border border-[#FFE100] bg-[#FFE100]/10 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#FFE100] transition-colors hover:bg-[#FFE100] hover:text-black"
+                >
+                  Open Google Sign-In in New Tab
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              )}
 
               <div className="my-5 flex items-center gap-3 font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[#666666] sm:text-[11px] sm:tracking-wider">
                 <span className="h-px flex-1 bg-[#242424]" />

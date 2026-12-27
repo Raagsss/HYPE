@@ -69,6 +69,20 @@ import {
 } from './lib/storage';
 import { ARENA_IMAGES } from './lib/images';
 import { supabase } from './lib/supabase';
+import {
+  deleteGoalFromSupabase,
+  fetchGoalsFromSupabase,
+  fetchLeaderboardFromSupabase,
+  fetchPublicProfileBySlugFromSupabase,
+  mapEngagementFromProfile,
+  mapRaceFromSupabase,
+  mapStyleFromProfile,
+  syncEngagementToSupabase,
+  syncProfileStyleToSupabase,
+  upsertGoalToSupabase,
+  type SupabaseProfileRow,
+  type SupabaseRaceRow,
+} from './lib/supabaseSync';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AthleteCardFromAccount } from './components/AthleteCard';
 import { AuthLanding } from './components/AuthLanding';
@@ -191,11 +205,39 @@ export default function App() {
   const loadSupabaseUser = useCallback(
     async (user: User) => {
       if (!supabase) return;
-      const { data: profile, error } = await supabase
+      let { data: profile, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
+
+      // Auto-provision profile row on first Google OAuth login if DB trigger didn't create it
+      if (!profile && !error) {
+        const meta = user.user_metadata || {};
+        const fallbackName =
+          (meta.full_name as string | undefined) ||
+          (meta.name as string | undefined) ||
+          (user.email ? user.email.split('@')[0] : 'HYPE Athlete');
+        const fallbackAvatar =
+          (meta.picture as string | undefined) ||
+          (meta.avatar_url as string | undefined) ||
+          '';
+        const insertRes = await supabase
+          .from('profiles')
+          .upsert(
+            {
+              id: user.id,
+              email: user.email || `${user.id}@hype.local`,
+              full_name: fallbackName,
+              avatar_url: fallbackAvatar,
+            },
+            { onConflict: 'id' }
+          )
+          .select('*')
+          .maybeSingle();
+        profile = insertRes.data;
+        error = insertRes.error;
+      }
 
       if (error || !profile) {
         setAuthCallbackError(error ? `Could not load profile: ${error.message}` : 'Profile missing.');
@@ -203,38 +245,49 @@ export default function App() {
         return;
       }
 
-      let style = loadUserStyle(profile.id, profile.full_name || user.email || '', profile.division);
+      const profileRow = profile as SupabaseProfileRow;
+      const localStyle = loadUserStyle(
+        profileRow.id,
+        profileRow.full_name || user.email || '',
+        profileRow.division || ''
+      );
+      let style = mapStyleFromProfile(profileRow, localStyle);
+      let hadPendingStyle = false;
       try {
         const pendingRaw = sessionStorage.getItem('hype_pending_style');
         if (pendingRaw) {
           const pending = JSON.parse(pendingRaw) as Partial<CustomProfileStyle>;
           style = { ...style, ...pending };
-          saveUserStyle(profile.id, style);
+          hadPendingStyle = true;
           sessionStorage.removeItem('hype_pending_style');
         }
       } catch {
         // Ignore
       }
+      saveUserStyle(profileRow.id, style);
+      if (hadPendingStyle) {
+        void syncProfileStyleToSupabase(profileRow.id, style, { hasCustomizedCard: true });
+      }
 
       const avatarUrl =
-        profile.avatar_url ||
+        profileRow.avatar_url ||
         (user.user_metadata?.picture as string | undefined) ||
         (user.user_metadata?.avatar_url as string | undefined) ||
         '';
 
-      if (profile.role === 'admin') {
+      if (profileRow.role === 'admin') {
         await loadAdminData();
         setAccount({
-          id: profile.id,
-          email: profile.email,
-          fullName: profile.full_name || profile.email,
-          city: profile.city || '',
-          crew: profile.crew || '',
-          division: profile.division || '',
+          id: profileRow.id,
+          email: profileRow.email,
+          fullName: profileRow.full_name || profileRow.email,
+          city: profileRow.city || '',
+          crew: profileRow.crew || '',
+          division: profileRow.division || '',
           avatarUrl,
-          shareToken: profile.share_token || '',
+          shareToken: profileRow.share_token || '',
           role: 'admin',
-          createdAt: profile.created_at || '',
+          createdAt: profileRow.created_at || '',
           races: [],
           earnedBadges: [],
           style,
@@ -243,31 +296,47 @@ export default function App() {
         return;
       }
 
-      const { data: racesData } = await supabase
-        .from('races')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false });
+      const [{ data: racesData }, remoteGoals] = await Promise.all([
+        supabase
+          .from('races')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('date', { ascending: false }),
+        fetchGoalsFromSupabase(user.id),
+      ]);
 
-      const hydratedRaces = mergeProofMeta(user.id, (racesData || []) as RaceRecord[]);
-      const earned = computeEarnedBadges(hydratedRaces);
+      const mappedRaces = ((racesData || []) as SupabaseRaceRow[]).map(mapRaceFromSupabase);
+      const hydratedRaces = mergeProofMeta(user.id, mappedRaces);
+      const localGoals = loadUserGoals(user.id);
+      const resolvedGoals = remoteGoals !== null ? remoteGoals : localGoals;
+      if (remoteGoals !== null) {
+        saveUserGoals(user.id, remoteGoals);
+      }
+      const localEngagement = loadEngagementState(user.id);
+      const resolvedEngagement = mapEngagementFromProfile(profileRow, localEngagement);
+      saveEngagementState(user.id, resolvedEngagement);
+
+      const earned = computeEarnedBadges(hydratedRaces, {
+        goals: resolvedGoals,
+        engagement: resolvedEngagement,
+      });
       setAccount({
-        id: profile.id,
-        email: profile.email,
-        fullName: profile.full_name || profile.email.split('@')[0],
-        city: profile.city || '',
-        crew: profile.crew || '',
-        division: profile.division || '',
+        id: profileRow.id,
+        email: profileRow.email,
+        fullName: profileRow.full_name || profileRow.email.split('@')[0],
+        city: profileRow.city || '',
+        crew: profileRow.crew || '',
+        division: profileRow.division || '',
         avatarUrl,
-        shareToken: profile.share_token || '',
+        shareToken: profileRow.share_token || '',
         role: 'athlete',
-        createdAt: profile.created_at || '',
+        createdAt: profileRow.created_at || '',
         races: hydratedRaces,
         earnedBadges: earned,
         style,
       });
-      setGoals(loadUserGoals(user.id));
-      setEngagementState(loadEngagementState(user.id));
+      setGoals(resolvedGoals);
+      setEngagementState(resolvedEngagement);
       setInitializing(false);
     },
     [loadAdminData]
@@ -288,20 +357,25 @@ export default function App() {
     if (shortSlugParam && !['vite', 'fs', 'id', 'react-refresh'].includes(shortSlugParam)) {
       setSharedMode(true);
       setSharedLoading(true);
-      fetch(`/api/profiles/${encodeURIComponent(shortSlugParam)}`)
-        .then(async (res) => {
+      (async () => {
+        try {
+          const fromCloud = await fetchPublicProfileBySlugFromSupabase(shortSlugParam);
+          if (fromCloud) {
+            setSharedProfile(fromCloud);
+            return;
+          }
+          const res = await fetch(`/api/profiles/${encodeURIComponent(shortSlugParam)}`);
           if (!res.ok) throw new Error('not_found');
           const data = (await res.json()) as { profile?: SharedProfilePayload };
           if (!data.profile) throw new Error('not_found');
           setSharedProfile(data.profile);
-        })
-        .catch(() => {
+        } catch {
           setSharedError(`No athlete profile found at /u/${shortSlugParam}.`);
-        })
-        .finally(() => {
+        } finally {
           setSharedLoading(false);
           setInitializing(false);
-        });
+        }
+      })();
       return;
     }
 
@@ -350,16 +424,31 @@ export default function App() {
       return;
     }
 
-    if (cbError) {
-      const desc = params.get('error_description') || cbError;
-      setAuthCallbackError(`Sign-in could not complete: ${desc}`);
-      window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`);
+    const hashParams = new URLSearchParams(
+      window.location.hash.startsWith('#') ? window.location.hash.slice(1) : ''
+    );
+    const effectiveCbError = cbError || hashParams.get('error');
+    const effectiveCbDesc =
+      params.get('error_description') || hashParams.get('error_description') || effectiveCbError;
+    const hasOAuthReturnToken = Boolean(
+      hashParams.get('access_token') ||
+        hashParams.get('refresh_token') ||
+        params.get('code')
+    );
+
+    if (effectiveCbError) {
+      const readable = decodeURIComponent(String(effectiveCbDesc || effectiveCbError).replace(/\+/g, ' '));
+      setAuthCallbackError(`Sign-in could not complete: ${readable}`);
+      window.history.replaceState({}, '', window.location.pathname);
     }
 
     let unsub: (() => void) | undefined;
     if (supabase) {
       const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
         if (session?.user) {
+          if (window.location.hash.includes('access_token=') || window.location.search.includes('code=')) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
           void loadSupabaseUser(session.user);
         } else if (event === 'SIGNED_OUT') {
           setAccount(null);
@@ -369,7 +458,15 @@ export default function App() {
 
       supabase.auth.getSession().then(({ data }) => {
         if (data.session?.user) {
+          if (window.location.hash.includes('access_token=') || window.location.search.includes('code=')) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
           void loadSupabaseUser(data.session.user);
+        } else if (hasOAuthReturnToken) {
+          // Wait briefly for onAuthStateChange to finish exchanging OAuth return tokens
+          window.setTimeout(() => {
+            setInitializing(false);
+          }, 2500);
         } else {
           const guest = loadGuestAccount();
           if (guest) {
@@ -432,45 +529,160 @@ export default function App() {
     if (account.isGuest) {
       saveGuestAccount(updated);
     }
+    const nextHasCustomized = true;
     if (!engagementState.hasCustomizedCard) {
       const nextEng = { ...engagementState, hasCustomizedCard: true };
       setEngagementState(nextEng);
       saveEngagementState(account.id, nextEng);
     }
+    if (!account.isGuest) {
+      void syncProfileStyleToSupabase(account.id, nextStyle, {
+        hasCustomizedCard: nextHasCustomized,
+      });
+    }
   }
 
   function handleAddGoal(payload: Omit<FitnessGoal, 'id' | 'logs' | 'createdAt'>) {
     if (!account) return;
+    const goalId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `goal-${Date.now()}`;
     const newGoal: FitnessGoal = {
       ...payload,
-      id: `goal-${Date.now()}`,
+      id: goalId,
       createdAt: new Date().toISOString().slice(0, 10),
       logs: [],
     };
     const next = [newGoal, ...goals];
     setGoals(next);
     saveUserGoals(account.id, next);
+    if (!account.isGuest) {
+      void upsertGoalToSupabase(account.id, newGoal);
+    }
     showToast(`Added goal: ${newGoal.title}`);
   }
 
-  function handleLogGoalProgress(goalId: string, delta: number, note: string) {
+  function handleLogGoalProgress(goalId: string, delta: number, note: string, date?: string) {
     if (!account) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const entryDate = date || new Date().toISOString().slice(0, 10);
+    let changedGoal: FitnessGoal | null = null;
+    let effectiveDelta = delta;
     const next = goals.map((g) => {
       if (g.id !== goalId) return g;
-      const updatedCurrent = Number((g.current + delta).toFixed(2));
-      return {
+      const clampedCurrent = Math.max(0, Number((g.current + delta).toFixed(2)));
+      effectiveDelta = Number((clampedCurrent - g.current).toFixed(2));
+      if (effectiveDelta === 0) return g;
+      changedGoal = {
         ...g,
-        current: updatedCurrent,
+        current: clampedCurrent,
         logs: [
-          { id: `log-${Date.now()}`, date: today, delta, note },
+          { id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: entryDate, delta: effectiveDelta, note },
           ...g.logs,
-        ].slice(0, 20),
+        ].slice(0, 40),
       };
+      return changedGoal;
     });
+    if (!changedGoal) return;
     setGoals(next);
     saveUserGoals(account.id, next);
-    showToast(`Logged +${delta} toward your fitness goal.`);
+    if (!account.isGuest) {
+      void upsertGoalToSupabase(account.id, changedGoal);
+    }
+    showToast(
+      effectiveDelta >= 0
+        ? `Logged +${effectiveDelta} toward your fitness goal.`
+        : `Removed ${Math.abs(effectiveDelta)} from your fitness goal.`
+    );
+  }
+
+  function handleSetGoalProgress(goalId: string, nextValue: number, note: string, date?: string) {
+    if (!account) return;
+    const entryDate = date || new Date().toISOString().slice(0, 10);
+    const cleanTarget = Math.max(0, Number(nextValue.toFixed(2)));
+    let changedGoal: FitnessGoal | null = null;
+    const next = goals.map((g) => {
+      if (g.id !== goalId) return g;
+      const delta = Number((cleanTarget - g.current).toFixed(2));
+      if (delta === 0) return g;
+      changedGoal = {
+        ...g,
+        current: cleanTarget,
+        logs: [
+          { id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: entryDate, delta, note },
+          ...g.logs,
+        ].slice(0, 40),
+      };
+      return changedGoal;
+    });
+    if (!changedGoal) return;
+    setGoals(next);
+    saveUserGoals(account.id, next);
+    if (!account.isGuest) {
+      void upsertGoalToSupabase(account.id, changedGoal);
+    }
+    showToast(`Updated progress total to ${cleanTarget}.`);
+  }
+
+  function handleRemoveGoalLog(goalId: string, logId: string) {
+    if (!account) return;
+    let changedGoal: FitnessGoal | null = null;
+    const next = goals.map((g) => {
+      if (g.id !== goalId) return g;
+      const targetLog = g.logs.find((l) => l.id === logId);
+      if (!targetLog) return g;
+      const reverted = Math.max(0, Number((g.current - targetLog.delta).toFixed(2)));
+      changedGoal = {
+        ...g,
+        current: reverted,
+        logs: g.logs.filter((l) => l.id !== logId),
+      };
+      return changedGoal;
+    });
+    if (!changedGoal) return;
+    setGoals(next);
+    saveUserGoals(account.id, next);
+    if (!account.isGuest) {
+      void upsertGoalToSupabase(account.id, changedGoal);
+    }
+    showToast('Log entry removed and total adjusted.');
+  }
+
+  function handleUpdateGoal(
+    goalId: string,
+    updates: Partial<Omit<FitnessGoal, 'id' | 'logs' | 'createdAt'>>
+  ) {
+    if (!account) return;
+    let changedGoal: FitnessGoal | null = null;
+    const next = goals.map((g) => {
+      if (g.id !== goalId) return g;
+      changedGoal = { ...g, ...updates };
+      return changedGoal;
+    });
+    if (!changedGoal) return;
+    setGoals(next);
+    saveUserGoals(account.id, next);
+    if (!account.isGuest) {
+      void upsertGoalToSupabase(account.id, changedGoal);
+    }
+    showToast('Fitness goal updated.');
+  }
+
+  function handleResetGoal(goalId: string) {
+    if (!account) return;
+    let changedGoal: FitnessGoal | null = null;
+    const next = goals.map((g) => {
+      if (g.id !== goalId) return g;
+      changedGoal = { ...g, current: 0, logs: [] };
+      return changedGoal;
+    });
+    if (!changedGoal) return;
+    setGoals(next);
+    saveUserGoals(account.id, next);
+    if (!account.isGuest) {
+      void upsertGoalToSupabase(account.id, changedGoal);
+    }
+    showToast('Goal reset to 0.');
   }
 
   function handleDeleteGoal(goalId: string) {
@@ -478,6 +690,9 @@ export default function App() {
     const next = goals.filter((g) => g.id !== goalId);
     setGoals(next);
     saveUserGoals(account.id, next);
+    if (!account.isGuest) {
+      void deleteGoalFromSupabase(account.id, goalId);
+    }
     showToast('Fitness goal removed.');
   }
 
@@ -499,27 +714,50 @@ export default function App() {
     let savedRace: RaceRecord;
 
     if (!account.isGuest && supabase) {
-      // Respect existing Supabase RLS policy: athletes insert pending rows
-      const { data, error } = await supabase
+      // Respect existing RLS policy: athletes insert pending rows with extended proof columns
+      const baseInsert = {
+        user_id: account.id,
+        race: payload.race,
+        city: payload.city,
+        division: payload.division,
+        date: payload.date,
+        time: payload.time,
+        status: 'pending' as const,
+      };
+      const extendedInsert = {
+        ...baseInsert,
+        distance_km: payload.distanceKm ?? null,
+        proof_type: payload.verification?.proofType ?? null,
+        proof_confidence: payload.verification?.confidence ?? null,
+        authenticity_score: payload.verification?.authenticityScore ?? null,
+        proof_summary: payload.verification?.summary ?? null,
+        proof_signals: payload.verification?.visualSignals ?? null,
+        proof_checks: payload.verification?.checks ?? null,
+        verification_id: payload.verification?.verificationId ?? null,
+        proof_hash: payload.verification?.imageSha256 ?? null,
+        verified_by_ai: aiVerified,
+        verified_at: payload.verification?.verifiedAt ?? null,
+      };
+
+      let { data, error } = await supabase
         .from('races')
-        .insert({
-          user_id: account.id,
-          race: payload.race,
-          city: payload.city,
-          division: payload.division,
-          date: payload.date,
-          time: payload.time,
-          status: 'pending',
-        })
+        .insert(extendedInsert)
         .select()
         .single();
 
+      // Fallback cleanly to base columns if the extended columns aren't migrated yet
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        const retry = await supabase.from('races').insert(baseInsert).select().single();
+        data = retry.data;
+        error = retry.error;
+      }
+
       if (error || !data) {
-        throw new Error(error?.message || 'Could not insert race into Supabase.');
+        throw new Error(error?.message || 'Could not save your race result.');
       }
 
       savedRace = {
-        ...(data as RaceRecord),
+        ...mapRaceFromSupabase(data as SupabaseRaceRow),
         status: nextStatus,
         distanceKm: payload.distanceKm,
         proofType: payload.verification?.proofType,
@@ -731,6 +969,9 @@ export default function App() {
   async function handleClaimSlug(rawSlug: string) {
     if (!effectiveAccount) return { ok: false, error: 'Sign in first.' };
     const cleaned = slugifyShortSlug(rawSlug);
+    if (!cleaned || cleaned.length < 3) {
+      return { ok: false, error: 'Use at least 3 letters or numbers.' };
+    }
     const nextEng: EngagementState = { ...engagementState, hasPublishedLink: true };
     const nextBadges = computeEarnedBadges(effectiveAccount.races, {
       goals,
@@ -742,20 +983,46 @@ export default function App() {
       nextBadges,
       nextEng
     );
+    const nextStyleDraft: CustomProfileStyle = {
+      ...effectiveAccount.style,
+      shortSlug: cleaned,
+      handle: `@${cleaned}`,
+    };
+
+    // For signed-in athletes, claim the unique short_slug in Supabase first
+    if (!effectiveAccount.isGuest) {
+      const dbRes = await syncProfileStyleToSupabase(effectiveAccount.id, nextStyleDraft, {
+        shortSlug: cleaned,
+        hasPublishedLink: true,
+      });
+      if (!dbRes.ok && dbRes.conflict) {
+        return { ok: false, error: dbRes.error || 'That short link is already taken.' };
+      }
+      if (dbRes.ok) {
+        void syncEngagementToSupabase(effectiveAccount.id, nextEng, {
+          totalXp: nextSummary.totalXp,
+          levelName: nextSummary.tier.name,
+          earnedBadges: nextBadges,
+        });
+      }
+    }
+
     const result = await publishProfileToServer(
       cleaned,
-      { ...effectiveAccount, style: { ...effectiveAccount.style, shortSlug: cleaned } },
+      { ...effectiveAccount, style: nextStyleDraft },
       nextEng,
       nextSummary,
       nextBadges
     );
-    if (!result.ok || !result.slug) {
+    if (!result.ok && effectiveAccount.isGuest) {
       return result;
     }
+
+    const finalSlug = result.slug || cleaned;
     const nextStyle: CustomProfileStyle = {
       ...effectiveAccount.style,
-      shortSlug: result.slug,
-      handle: `@${result.slug}`,
+      shortSlug: finalSlug,
+      handle: `@${finalSlug}`,
     };
     saveUserStyle(effectiveAccount.id, nextStyle);
     const updatedAcc: AthleteAccount = {
@@ -767,7 +1034,11 @@ export default function App() {
     if (effectiveAccount.isGuest) saveGuestAccount(updatedAcc);
     setEngagementState(nextEng);
     saveEngagementState(effectiveAccount.id, nextEng);
-    return result;
+    return {
+      ok: true,
+      slug: finalSlug,
+      shortUrl: result.shortUrl || buildShortShareUrl(finalSlug),
+    };
   }
 
   function handleCheckIn() {
@@ -779,6 +1050,15 @@ export default function App() {
     }
     setEngagementState(next);
     saveEngagementState(account.id, next);
+    if (!account.isGuest) {
+      const nextBadges = computeEarnedBadges(account.races, { goals, engagement: next });
+      const nextSummary = computeEngagementSummary(account.races, goals, nextBadges, next);
+      void syncEngagementToSupabase(account.id, next, {
+        totalXp: nextSummary.totalXp,
+        levelName: nextSummary.tier.name,
+        earnedBadges: nextBadges,
+      });
+    }
     showToast(
       milestoneHit
         ? `${milestoneHit} +${rewardXp} XP earned (${next.currentStreak}d streak)`
@@ -786,7 +1066,7 @@ export default function App() {
     );
   }
 
-  // Silently keep the athlete's short link synced whenever their card, races, XP, or badges update
+  // Silently keep the athlete's short link + Supabase engagement synced whenever card, races, XP, or badges update
   useEffect(() => {
     if (!effectiveAccount || effectiveAccount.role !== 'athlete') return;
     const timer = window.setTimeout(() => {
@@ -797,6 +1077,13 @@ export default function App() {
         engagementSummary,
         liveEarnedBadges
       );
+      if (!effectiveAccount.isGuest) {
+        void syncEngagementToSupabase(effectiveAccount.id, engagementState, {
+          totalXp: engagementSummary.totalXp,
+          levelName: engagementSummary.tier.name,
+          earnedBadges: liveEarnedBadges,
+        });
+      }
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [
@@ -808,17 +1095,32 @@ export default function App() {
     publishProfileToServer,
   ]);
 
-  // Fetch published community leaders for the XP board
+  // Fetch published community leaders for the XP board (Supabase RPC merged with Express fallback)
   useEffect(() => {
     if (!account) return;
-    fetch('/api/leaderboard')
-      .then((res) => (res.ok ? res.json() : { entries: [] }))
-      .then((data: { entries?: typeof remoteLeaders }) => {
-        if (Array.isArray(data.entries)) setRemoteLeaders(data.entries);
-      })
-      .catch(() => {
-        // Ignore leaderboard fetch errors
+    let cancelled = false;
+    (async () => {
+      const [cloudRows, localData] = await Promise.all([
+        fetchLeaderboardFromSupabase(),
+        fetch('/api/leaderboard')
+          .then((res) => (res.ok ? res.json() : { entries: [] }))
+          .catch(() => ({ entries: [] as typeof remoteLeaders })),
+      ]);
+      if (cancelled) return;
+      const merged = new Map<string, (typeof remoteLeaders)[number]>();
+      const localRows = Array.isArray(localData.entries) ? localData.entries : [];
+      [...localRows, ...(cloudRows || [])].forEach((entry) => {
+        const key = (entry.slug || entry.name).toLowerCase();
+        const prev = merged.get(key);
+        if (!prev || entry.xp >= prev.xp) {
+          merged.set(key, entry);
+        }
       });
+      setRemoteLeaders(Array.from(merged.values()));
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [account, activeTab]);
 
   // 14-day training consistency activity array
@@ -1300,6 +1602,10 @@ export default function App() {
                     compact
                     onAddGoal={handleAddGoal}
                     onLogProgress={handleLogGoalProgress}
+                    onSetProgress={handleSetGoalProgress}
+                    onRemoveLog={handleRemoveGoalLog}
+                    onUpdateGoal={handleUpdateGoal}
+                    onResetGoal={handleResetGoal}
                     onDeleteGoal={handleDeleteGoal}
                     onViewAll={() => setActiveTab('goals')}
                   />
@@ -1460,6 +1766,10 @@ export default function App() {
                 goals={goals}
                 onAddGoal={handleAddGoal}
                 onLogProgress={handleLogGoalProgress}
+                onSetProgress={handleSetGoalProgress}
+                onRemoveLog={handleRemoveGoalLog}
+                onUpdateGoal={handleUpdateGoal}
+                onResetGoal={handleResetGoal}
                 onDeleteGoal={handleDeleteGoal}
               />
 

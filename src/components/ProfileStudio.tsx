@@ -19,7 +19,9 @@ import type {
 } from '../types';
 import { BADGE_DEFINITIONS, CARD_THEMES, slugifyShortSlug } from '../lib/badges';
 import { exportAthleteCardPng } from '../lib/cardExport';
+import { ARENA_IMAGES } from '../lib/images';
 import { getOrCreateOwnerKey } from '../lib/storage';
+import { checkSlugAvailabilityInSupabase } from '../lib/supabaseSync';
 import { AthleteCardFromAccount } from './AthleteCard';
 import { BadgeArtwork } from './BadgeArtwork';
 
@@ -79,17 +81,28 @@ export function ProfileStudio({
     const timer = window.setTimeout(async () => {
       setSlugCheck({ state: 'checking', message: 'Checking…' });
       try {
-        const ownerKey = getOrCreateOwnerKey(account.id);
-        const res = await fetch(
-          `/api/profiles/check/${encodeURIComponent(cleaned)}?ownerKey=${encodeURIComponent(ownerKey)}`
-        );
-        if (!res.ok) throw new Error('check failed');
-        const data = (await res.json()) as {
+        let data: {
           valid: boolean;
           available: boolean;
           ownedByYou?: boolean;
           reason?: string;
-        };
+        } | null = null;
+        if (!account.isGuest) {
+          data = await checkSlugAvailabilityInSupabase(cleaned, activeSlug);
+        }
+        if (!data) {
+          const ownerKey = getOrCreateOwnerKey(account.id);
+          const res = await fetch(
+            `/api/profiles/check/${encodeURIComponent(cleaned)}?ownerKey=${encodeURIComponent(ownerKey)}`
+          );
+          if (!res.ok) throw new Error('check failed');
+          data = (await res.json()) as {
+            valid: boolean;
+            available: boolean;
+            ownedByYou?: boolean;
+            reason?: string;
+          };
+        }
         if (!data.valid) {
           setSlugCheck({ state: 'invalid', message: data.reason || 'Invalid' });
         } else if (data.ownedByYou) {
@@ -104,7 +117,7 @@ export function ProfileStudio({
       }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [draftSlug, account.id]);
+  }, [draftSlug, account.id, account.isGuest, activeSlug]);
 
   async function handleSaveShortLink() {
     const cleaned = slugifyShortSlug(draftSlug);
@@ -259,12 +272,16 @@ export function ProfileStudio({
                   }`}
                 >
                   <span
-                    className="h-8 w-8 shrink-0 rounded-[2px] border-2"
-                    style={{
-                      backgroundColor: t.canvasBgStart,
-                      borderColor: t.accentColor,
-                    }}
-                  />
+                    className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[2px] border"
+                    style={{ borderColor: t.accentColor }}
+                  >
+                    <img
+                      src={ARENA_IMAGES[t.bgImageKey]}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-full w-full object-cover"
+                    />
+                  </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-[#FFFFFF]">{t.name}</div>
                     <div className="truncate text-[11px] text-[#A3A3A3]">{t.subtitle}</div>
