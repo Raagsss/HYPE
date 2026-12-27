@@ -5,6 +5,7 @@ import { CARD_THEMES, BADGE_DEFINITIONS, slugifyHandle } from '../lib/badges';
 import { ARENA_IMAGES } from '../lib/images';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { AthleteCard } from './AthleteCard';
+import { RaceFormatSection } from './RaceFormatSection';
 
 interface AuthLandingProps {
   initialError?: string;
@@ -42,21 +43,9 @@ const PREVIEW_RACES = [
   },
 ];
 
-const HYROX_STATIONS = [
-  { idx: '01', name: 'SkiErg', distance: '1,000 m', open: 'Standard resistance', pro: 'Standard resistance' },
-  { idx: '02', name: 'Sled Push', distance: '50 m', open: '102 / 152 kg', pro: '152 / 202 kg' },
-  { idx: '03', name: 'Sled Pull', distance: '50 m', open: '78 / 103 kg', pro: '103 / 153 kg' },
-  { idx: '04', name: 'Burpee Broad Jump', distance: '80 m', open: 'Bodyweight', pro: 'Bodyweight' },
-  { idx: '05', name: 'Rowing', distance: '1,000 m', open: 'Standard damper', pro: 'Standard damper' },
-  { idx: '06', name: 'Farmers Carry', distance: '200 m', open: '2 × 16 / 24 kg', pro: '2 × 24 / 32 kg' },
-  { idx: '07', name: 'Sandbag Lunges', distance: '100 m', open: '10 / 20 kg', pro: '20 / 30 kg' },
-  { idx: '08', name: 'Wall Balls', distance: '100 reps', open: '4 / 6 kg', pro: '6 / 9 kg' },
-];
-
 export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingProps) {
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [divisionSpec, setDivisionSpec] = useState<'open' | 'pro'>('open');
   const [fullName, setFullName] = useState('Aarav Sharma');
   const [city, setCity] = useState('Delhi');
   const [crew, setCrew] = useState('Delhi Hybrid Club');
@@ -523,59 +512,8 @@ export function AuthLanding({ initialError, onStartInstantPass }: AuthLandingPro
         </div>
       </section>
 
-      {/* INTERACTIVE 8-STATION RACE FORMAT STRIP */}
-      <section id="format" className="border-y border-[#242424] bg-[#080808]">
-        <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-            <div>
-              <p className="font-mono-tabular text-[10px] font-bold uppercase tracking-[0.1em] text-[#FFE100] sm:text-xs sm:tracking-[0.18em]">
-                The Race Format
-              </p>
-              <h2 className="mt-1.5 font-display text-[clamp(1.5rem,5.2vw,2.5rem)] font-black uppercase leading-[1.02] tracking-[-0.025em]">
-                8 runs. 8 workout stations.
-              </h2>
-            </div>
-
-            <div className="grid w-full grid-cols-2 items-center gap-1 rounded-[2px] border border-[#2A2A2A] bg-black p-1 sm:flex sm:w-auto" role="group" aria-label="Division standards">
-              <button
-                type="button"
-                onClick={() => setDivisionSpec('open')}
-                className={`min-h-[38px] rounded-[2px] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.05em] transition-colors whitespace-nowrap sm:px-4 sm:text-xs sm:tracking-wider cursor-pointer ${
-                  divisionSpec === 'open' ? 'bg-[#FFE100] text-black' : 'text-[#A3A3A3] hover:text-white'
-                }`}
-              >
-                Open Standards
-              </button>
-              <button
-                type="button"
-                onClick={() => setDivisionSpec('pro')}
-                className={`min-h-[38px] rounded-[2px] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.05em] transition-colors whitespace-nowrap sm:px-4 sm:text-xs sm:tracking-wider cursor-pointer ${
-                  divisionSpec === 'pro' ? 'bg-[#FFE100] text-black' : 'text-[#A3A3A3] hover:text-white'
-                }`}
-              >
-                Pro Standards
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-7 sm:mt-8 grid grid-cols-1 gap-px border border-[#222222] bg-[#222222] min-[420px]:grid-cols-2 lg:grid-cols-4">
-            {HYROX_STATIONS.map((st) => (
-              <div key={st.idx} className="flex flex-col bg-[#0B0B0B] p-4 sm:p-5 transition-colors hover:bg-[#121212]">
-                <div className="flex items-baseline justify-between gap-2 font-mono-tabular text-xs">
-                  <span className="font-bold text-[#FFE100]">{st.idx}</span>
-                  <span className="text-[#888888]">{st.distance}</span>
-                </div>
-                <div className="mt-2.5 font-display text-lg sm:text-xl lg:text-2xl font-black uppercase leading-tight tracking-[-0.015em] text-white">
-                  {st.name}
-                </div>
-                <div className="mt-1 font-mono-tabular text-xs text-[#A3A3A3]">
-                  {divisionSpec === 'open' ? st.open : st.pro}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* INTERACTIVE 8-STATION RACE FORMAT & SPLIT ESTIMATOR */}
+      <RaceFormatSection />
 
       {/* INTERACTIVE CARD FORGE + CLAIM PROFILE SPLIT */}
       <main id="claim" className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 lg:py-24">
